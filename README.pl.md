@@ -59,7 +59,7 @@ Instalacja ręczna, bez HACS: [Installation](docs/installation.md) (po angielsku
 | Długie naciśnięcie | naciśnij, przytrzymaj i puść | `long_press_start`, `long_press_end` | włączone |
 | Podwójne i potrójne naciśnięcie | dwa albo trzy szybkie naciśnięcia | `multi_press` z `press_count` 2 albo 3 | wyłączone: opóźnia pojedyncze naciśnięcie o pół sekundy |
 | Pokrętło | obracaj kapsel leżący płasko na stole | `rotate_cw`, `rotate_ccw` | wyłączone |
-| Pokrętło w dłoni | chwyć kapsel dwoma palcami na krawędzi i obracaj go kciukiem | `rotate_cw`, `rotate_ccw` z `source: hand` | wyłączone |
+| Pokrętło w dłoni | trzymaj kapsel pionowo w dwóch palcach i obracaj go kciukiem | `rotate_cw`, `rotate_ccw` z `source: hand` | wyłączone |
 | Przechył | trzymaj poziomo i przechyl w prawo albo w lewo | `tilt_right`, `tilt_left` | wyłączone |
 | Potrząśnięcie | potrząsaj mocno przez sekundę | `shake` | wyłączone |
 | Odwrócenie, stuknięcie, podrzut | eksperymentalne | `flip`, `tap`, `throw` | wyłączone |
