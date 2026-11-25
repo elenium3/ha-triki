@@ -11,6 +11,11 @@ All notable changes to this project are documented here. The format follows
 - Docs: a Polish README, and a reference page about the cap itself (what it
   is, the battery, connecting, using it without the app) in English, Polish
   and Russian at <https://elenium3.github.io/ha-triki/>.
+- *Knob in the hand*, off by default: pinch the cap on edge between two
+  fingers and spin it about its own axis with the thumb. It sends the knob's
+  `rotate_cw` / `rotate_ccw` with `source: hand`, and the knob position
+  follows. The card's check has a step for it and reports how many spins made
+  steps. The thresholds are first values, not yet tuned on recorded spins.
 - An *Identify* button on the cap's device page blinks its LED three times,
   to tell several caps apart. It works while the cap is connected.
 - The live card says when it is older than the integration (a page left open

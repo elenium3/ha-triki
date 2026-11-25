@@ -16,6 +16,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
 from .const import (
+    CONF_HAND_KNOB,
     CONF_INVERT_ROTATION,
     CONF_MULTI_PRESS_WINDOW,
     CONF_RATE,
@@ -99,6 +100,7 @@ def status(dev: TrikiDevice) -> dict[str, Any]:
             "multi_press": dev.options.multi_press,
             "shake": dev.options.shake,
             "tilt": dev.options.tilt,
+            "hand_knob": dev.options.hand_knob,
             "multi_press_window": dev.options.multi_press_window,
         },
     }
@@ -265,6 +267,7 @@ _APPLY_OPTIONS = vol.Schema(
         ),
         vol.Optional(CONF_SHAKE): bool,
         vol.Optional(CONF_TILT): bool,
+        vol.Optional(CONF_HAND_KNOB): bool,
     }
 )
 _APPLY_SCHEMA: dict[Any, Any] = {

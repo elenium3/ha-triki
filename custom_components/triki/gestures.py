@@ -159,6 +159,23 @@ KNOB_REST_S = 0.3
 # angle: the rate in the gap is unknown. Good links show gaps of 115-155 ms,
 # rarely 340 ms; 26 Hz with heavy loss needs more than 150.
 KNOB_MAX_DT_S = 0.25
+# Knob in the hand (the "hand_knob" option): the token is pinched by its faces
+# between two fingers and spun about its own axis with the thumb, edge-on or at
+# any angle. The table knob reads the turning about gravity and waits while the
+# token is held edge-on (tilted more than 40 degrees); this one reads the turning
+# about the token's own axis in exactly those frames, so one motion never makes
+# steps twice.
+# Same events as the knob, marked ``source: hand``. Edge-on there is no "up", so
+# the direction is the one seen from the PCB side: turning the token over in
+# the fingers swaps it, and the sensor cannot tell.
+# First values, not yet tuned on a recording: a hand trembles at 30-110 deg/s
+# over all axes, a spin with the thumb is one clean turn about z.
+HAND_DEADBAND_DPS = 40.0
+HAND_PURITY = 0.8  # share of the gyro energy about the token's own axis
+HAND_PURITY_WINDOW_S = 0.3
+HAND_ACCEL_TOL_G = 0.5  # held, not swung
+HAND_RESET_S = 1.0  # idle time after which a partial turn is dropped
+SOURCE_HAND = "hand"
 GRAVITY_ALPHA = 0.08  # low-pass for the gravity estimate
 # Frames per second actually received, over this much wall time. Some firmware
 # ignores the requested rate (find-my-triki's game mode always streams ~100 Hz);
@@ -269,6 +286,7 @@ class GestureDetector:
         knob: bool = True,
         shake: bool = True,
         tilt: bool = False,
+        hand_knob: bool = False,
     ) -> None:
         self.dt = 1.0 / rate_hz
         # survives reset(): a reconnect of the same token keeps its offset
@@ -283,6 +301,7 @@ class GestureDetector:
         self.knob = knob
         self.shake = shake
         self.tilt = tilt
+        self.hand_knob = hand_knob
         self.reset()
 
     # ------------------------------------------------------------------ state
@@ -329,6 +348,15 @@ class GestureDetector:
         self._turn_held = 0.0  # their angle, counted once the run is confirmed
         self._speed_deg = 0.0  # angle and time turned since the last step, for speed
         self._speed_t = 0.0
+        # knob in the hand: its own partial turn, purity window and held steps
+        self._hand_acc = 0.0
+        self._hand_idle_since = 0.0
+        self._hand_run = 0
+        self._hand_pending = 0.0
+        self._hand_speed_deg = 0.0
+        self._hand_speed_t = 0.0
+        self._hand_held: list[tuple[float, Event]] = []
+        self._hand_win: deque[tuple[float, float, float]] = deque()
         # tilt in the hand: armed again only after a return to level
         self._tilt_armed = False
         self._tilt_dir = 0
@@ -455,6 +483,9 @@ class GestureDetector:
         allowed: set[str] = set()
         if self.knob:
             allowed |= KNOB_EVENTS
+        # the same events from the hand have their own switch
+        events = [e for e in events if e.data.get("source") != SOURCE_HAND or self.hand_knob]
+        by_hand = {id(e) for e in events if e.data.get("source") == SOURCE_HAND}
         if self.shake:
             allowed.add("shake")
         if self.motion_gestures:
@@ -463,6 +494,7 @@ class GestureDetector:
             e
             for e in events
             if e.type not in MOTION_EVENTS
+            or id(e) in by_hand
             or (self.tilt if e.type in TILT_EVENTS else e.type in allowed)
         ]
 
@@ -472,8 +504,11 @@ class GestureDetector:
         A long press cut off by the disconnect ends here too: an automation that
         dims while the button is held must not run on for ever.
         """
-        out: list[Event] = self._reported([e for _t, e in self._knob_held])
+        out: list[Event] = self._reported(
+            [e for _t, e in sorted(self._knob_held + self._hand_held, key=lambda x: x[0])]
+        )
         self._knob_held.clear()
+        self._hand_held.clear()
         if self._long_fired:
             self._long_fired = False
             out.append(Event(EVENT_LONG_PRESS_END, {}))
@@ -552,6 +587,77 @@ class GestureDetector:
                 self._knob_lifted = False
         else:
             self._knob_rest_since = None
+
+    def _hand_knob(self, s: Sample, a: float, dt: float, disturbed: bool) -> None:
+        """Steps of a spin about the token's own axis while it is in the hand."""
+        bx, by, bz = self.gyro_bias or (0.0, 0.0, 0.0)
+        wx, wy, wz = s.gx - bx, s.gy - by, s.gz - bz
+        win = self._hand_win  # every frame, so the window has no gaps
+        win.append((self.t, wx * wx + wy * wy + wz * wz, wz * wz))
+        while win and self.t - win[0][0] > HAND_PURITY_WINDOW_S:
+            win.popleft()
+        total = sum(x[1] for x in win)
+        # hardly turning at all: noise says nothing about handling, as for the knob
+        quiet = total < len(win) * KNOB_DEADBAND_DPS * KNOB_DEADBAND_DPS
+        pure = quiet or sum(x[2] for x in win) / total >= HAND_PURITY
+        # Edge-on only. "Lifted" is not enough: a fast spin on the table tips the
+        # token for a moment and marks it lifted while it lies flat (the spin of
+        # the 2026-10-29 session made 166 steps here, with the direction of the
+        # PCB side instead of the one seen from above).
+        # Lifted too: edge-on was seen in calm frames, not only in a gravity
+        # estimate that a violent motion pushed over.
+        in_hand = (
+            self._knob_lifted and self.gravity is not None and abs(self.gravity[2]) < KNOB_LEVEL_COS
+        )
+        if disturbed:
+            # a shake, a jolt or free fall: whatever turned was not a spin
+            self._hand_acc = 0.0
+            self._hand_run = 0
+            self._hand_pending = 0.0
+            self._hand_held.clear()
+            return
+        if self.button or self.t - self._release_t < KNOB_BUTTON_GUARD_S or not in_hand:
+            # a press twists the token; flat on the table it is the table knob's turn
+            self._hand_acc = 0.0
+            self._hand_run = 0
+            self._hand_pending = 0.0
+            return
+        if abs(a - 1.0) > HAND_ACCEL_TOL_G:
+            return  # being swung: this frame says nothing about spinning
+        rate = -wz if self.invert_rotation else wz
+        if not pure or abs(rate) < HAND_DEADBAND_DPS:
+            self._hand_run = 0
+            self._hand_pending = 0.0
+            if not pure:
+                self._hand_held.clear()  # handled, not spun: steps still held go
+            if self.t - self._hand_idle_since > HAND_RESET_S:
+                self._hand_acc = 0.0
+                self._hand_speed_deg = self._hand_speed_t = 0.0
+            return
+        if rate * self._hand_acc < 0:  # direction reversed: drop the remainder
+            self._hand_acc = 0.0
+            self._hand_speed_deg = self._hand_speed_t = 0.0
+        self._hand_run += 1
+        self._hand_speed_deg += abs(rate) * dt
+        self._hand_speed_t += dt
+        self._hand_pending += rate * dt
+        if self._hand_run >= KNOB_CONFIRM_FRAMES:
+            self._hand_acc += self._hand_pending
+            self._hand_pending = 0.0
+        self._hand_idle_since = self.t
+        steps = int(abs(self._hand_acc) // self.knob_step)
+        if not steps:
+            return
+        # a positive rate about +z is counter-clockwise seen from the PCB side, as
+        # for the table knob with the PCB up
+        kind = "rotate_ccw" if self._hand_acc > 0 else "rotate_cw"
+        deg = math.copysign(steps * self.knob_step, self._hand_acc)
+        self._hand_acc -= deg
+        data: dict[str, Any] = {"steps": steps, "degrees": abs(deg), "source": SOURCE_HAND}
+        if self._hand_speed_t > 0:
+            data["speed"] = round(self._hand_speed_deg / self._hand_speed_t)
+        self._hand_speed_deg = self._hand_speed_t = 0.0
+        self._hand_held.append((self.t, Event(kind, data)))
 
     def _turn_purity(self, s: Sample) -> float:
         """Share of the gyro energy about gravity over KNOB_PURITY_WINDOW_S.
@@ -841,6 +947,10 @@ class GestureDetector:
                 self._knob_held.append((self.t, Event(kind, data)))
         while self._knob_held and self.t - self._knob_held[0][0] >= KNOB_HOLD_S:
             out.append(self._knob_held.pop(0)[1])
+        if self.hand_knob:
+            self._hand_knob(s, a, dt, disturbed)
+            while self._hand_held and self.t - self._hand_held[0][0] >= KNOB_HOLD_S:
+                out.append(self._hand_held.pop(0)[1])
 
         self._update_face(s, static)
 

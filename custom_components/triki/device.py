@@ -256,6 +256,7 @@ class TrikiDevice:
             knob=options.knob,
             shake=options.shake,
             tilt=options.tilt,
+            hand_knob=options.hand_knob,
         )
         self._capture = Capture(hass, name) if options.capture else None
 

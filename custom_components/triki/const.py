@@ -18,6 +18,7 @@ CONF_MULTI_PRESS = "multi_press"
 CONF_KNOB = "knob"
 CONF_SHAKE = "shake"
 CONF_TILT = "tilt"
+CONF_HAND_KNOB = "hand_knob"
 
 CONF_SLEEP_TIMEOUT = "sleep_timeout"
 
@@ -38,6 +39,7 @@ DEFAULT_MULTI_PRESS = False
 DEFAULT_KNOB = False
 DEFAULT_SHAKE = False
 DEFAULT_TILT = False
+DEFAULT_HAND_KNOB = False
 DEFAULT_MULTI_PRESS_WINDOW = 0.5  # s between releasing and pressing again
 
 BUS_EVENT = "triki_event"

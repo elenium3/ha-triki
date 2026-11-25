@@ -75,6 +75,7 @@ Manual install, without HACS: [Installation](docs/installation.md).
 | Long press | press and hold, let go | `long_press_start`, `long_press_end` | on |
 | Double, triple press | two or three quick presses | `multi_press` with `press_count` 2 or 3 | off: it delays a single press by half a second |
 | Knob | turn it flat on the table | `rotate_cw`, `rotate_ccw` | off |
+| Knob in the hand | pinch it on edge between two fingers and spin it with the thumb | `rotate_cw`, `rotate_ccw` with `source: hand` | off |
 | Tilt | hold it level, lean right or left | `tilt_right`, `tilt_left` | off |
 | Shake | a second of sharp shaking | `shake` | off |
 | Flip, tap, toss | experimental | `flip`, `tap`, `throw` | off |

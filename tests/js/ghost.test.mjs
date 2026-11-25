@@ -33,3 +33,14 @@ test("every check step that asks for a move shows a hint", () => {
     assert.match(check.slice(branch, check.indexOf("} else if", branch + 1)), /v\.ghost = /, id);
   }
 });
+
+test("the spin hint stands the cap on edge and turns it half a turn each way", () => {
+  let lo = 0, hi = 0;
+  for (let ms = 0; ms <= 4000; ms += 50) {
+    const m = ghostMotion("spin", ms / 1000);
+    assert.ok(Number.isFinite(m.spin) && m.lift >= 0.3 && m.lift <= 0.7, `spin at ${ms}`); // raised, and still in view
+    lo = Math.min(lo, m.spin);
+    hi = Math.max(hi, m.spin);
+  }
+  assert.ok(hi > 3 && lo > -0.01, `${lo}..${hi}`);
+});
