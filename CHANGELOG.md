@@ -28,6 +28,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The live card works again after Home Assistant restarts with the page left
+  open. Before, the card looked normal but showed nothing (no movement, no
+  status change) until the page was reloaded: the browser reconnected before
+  the integration was loaded, the subscription was refused and nothing tried
+  again.
 - An error in the live card while it handles a message is now logged and
   stays in the card. Before, it reached Home Assistant's socket code, which
   then dropped the rest of that batch of messages, other integrations' ones

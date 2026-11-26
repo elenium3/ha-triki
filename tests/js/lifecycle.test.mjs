@@ -44,19 +44,25 @@ const Card = defs["triki-card"];
 const flush = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r)); };
 
 function makeHass({ devices = () => [{ device_id: "a", name: "A" }], subscribe = async () => {} } = {}) {
-  const log = { devices: 0, subscribe: [], unsub: [] };
+  const log = { devices: 0, subscribe: [], unsub: [], opts: [] };
+  const listeners = new Map(); // the socket's own events: "ready" after every (re)connect
   const connection = {
     async sendMessagePromise(m) {
       if (m.type === "triki/devices") { log.devices++; return devices(log.devices); }
       return null;
     },
-    async subscribeMessage(cb, m) {
+    async subscribeMessage(cb, m, opts) {
       log.subscribe.push(m.device_id);
+      log.opts.push(opts);
       await subscribe(m.device_id, log.subscribe.length, cb);
       return () => { log.unsub.push(m.device_id); return Promise.resolve(); };
     },
+    addEventListener(type, cb) { listeners.set(type, [...(listeners.get(type) || []), cb]); },
+    removeEventListener(type, cb) { listeners.set(type, (listeners.get(type) || []).filter((x) => x !== cb)); },
   };
-  return { log, hass: () => ({ connection, language: "en", user: { is_admin: true }, entities: {} }) };
+  const fire = (type) => { for (const cb of listeners.get(type) || []) cb(); };
+  const listening = (type) => (listeners.get(type) || []).length;
+  return { log, fire, listening, hass: () => ({ connection, language: "en", user: { is_admin: true }, entities: {} }) };
 }
 
 function card(config = {}) {
@@ -238,6 +244,49 @@ test("a reload of the integration does not blank the card while the cap comes ba
   assert.doesNotMatch(shown.innerHTML, /No Triki cap found/);
   mock.timers.tick(4000); await flush();
   assert.ok(c._unsub, "back once the entry is up");
+});
+
+// Home Assistant's socket library resubscribes once after a reconnect and says
+// nothing when that is refused. After a restart it is refused: the socket is back
+// before the integration is loaded. The card then looked alive and stayed deaf
+// until the page was reloaded.
+test("after Home Assistant restarts the card subscribes again by itself", async () => {
+  const { log, fire, hass } = makeHass({
+    devices: (n) => { if (n === 2) throw { code: "unknown_command" }; return [{ device_id: "a", name: "A" }]; },
+  });
+  const c = card();
+  c.hass = hass(); await flush();
+  assert.deepEqual(log.opts, [{ resubscribe: false }], "the library must not resubscribe as well");
+  fire("ready"); // the socket is back, the integration is not loaded yet
+  assert.deepEqual(log.unsub, ["a"], "the dead subscription is dropped");
+  mock.timers.tick(2000); await flush();
+  assert.equal(log.subscribe.length, 1, "refused while Home Assistant is starting");
+  mock.timers.tick(4000); await flush();
+  assert.equal(log.subscribe.length, 2);
+  assert.ok(c._unsub, "subscribed again once the integration is up");
+});
+
+test("the socket coming back does not disturb a card that is waiting to retry", async () => {
+  const { log, fire, hass } = makeHass({ devices: () => [] });
+  const c = card();
+  c.hass = hass(); await flush();
+  fire("ready");
+  mock.timers.tick(2000); await flush();
+  assert.equal(log.devices, 2, "one retry, by the timer that was already running");
+});
+
+test("a removed card stops listening for the socket", async () => {
+  const { log, fire, listening, hass } = makeHass();
+  const c = card();
+  c.hass = hass(); await flush();
+  assert.equal(listening("ready"), 1);
+  c._conn = false; c.disconnectedCallback();
+  assert.equal(listening("ready"), 0);
+  fire("ready");
+  mock.timers.tick(10000); await flush();
+  assert.equal(log.subscribe.length, 1);
+  c._conn = true; c.connectedCallback(); await flush();
+  assert.equal(listening("ready"), 1, "and listens again when it is put back");
 });
 
 test("a check closed while it starts stops what it started", async () => {

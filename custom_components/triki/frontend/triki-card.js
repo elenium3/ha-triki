@@ -672,6 +672,7 @@ class TrikiCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    this._watchSocket();
     // the profile language can change without a page reload: follow it, but
     // not in the middle of a check, which a rebuild would cut short
     const t = cardStrings(hass);
@@ -686,8 +687,23 @@ class TrikiCard extends HTMLElement {
   // a failed subscribe is retried by its own timer, not by every hass update
   _canSubscribe() { return !this._unsub && !this._subscribing && !this._retryTimer; }
 
+  // Home Assistant's socket library subscribes again after a reconnect on its own,
+  // once, and says nothing when that is refused. After a restart it is refused: the
+  // socket is back before the integration is loaded, and the card looked alive but
+  // stayed deaf until the page was reloaded. So the card subscribes without that
+  // (resubscribe: false) and does it here, where a refusal is retried.
+  _watchSocket() {
+    const socket = this.isConnected ? this._hass?.connection : null;
+    if (socket === this._socket) return;
+    this._onSocketReady ??= () => { if (this._unsub || this._subscribing) this._resubscribeSoon(); };
+    this._socket?.removeEventListener?.("ready", this._onSocketReady);
+    this._socket = socket;
+    socket?.addEventListener?.("ready", this._onSocketReady);
+  }
+
   connectedCallback() {
     clearTimeout(this._teardownTimer);
+    this._watchSocket();
     if (this._hass && this._canSubscribe()) this._subscribe();
     if (this._io) this._io.observe(this);
   }
@@ -695,6 +711,7 @@ class TrikiCard extends HTMLElement {
   disconnectedCallback() {
     this._checkClose();
     this._unsubscribe();
+    this._watchSocket();
     clearTimeout(this._retryTimer);
     this._retryTimer = null;
     clearInterval(this._dozeTimer);
@@ -871,7 +888,7 @@ class TrikiCard extends HTMLElement {
         }
       };
       const results = await Promise.allSettled(ids.map((id) => this._hass.connection.subscribeMessage(
-        (msg) => deliver(id, msg), { type: "triki/subscribe", device_id: id })));
+        (msg) => deliver(id, msg), { type: "triki/subscribe", device_id: id }, { resubscribe: false })));
       unsubs = results.filter((r) => r.status === "fulfilled").map((r) => r.value);
       if (stale()) { drop(); return; }
       const failed = results.find((r) => r.status === "rejected");
