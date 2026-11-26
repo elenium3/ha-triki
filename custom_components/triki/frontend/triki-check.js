@@ -28,6 +28,8 @@ const WINDOW_MAX_S = 0.8;
 const LOSS_SUGGEST_PCT = 30;
 const FALSE_ALARMS = 2;
 const TILT = ["tilt_left", "tilt_right"];
+const TILT_FB = ["tilt_forward", "tilt_back"];
+const LEANS = [...TILT, ...TILT_FB];
 
 // Picking the cap up and putting it back: every gesture that fires meanwhile is a
 // false one. A handling is motion that ends with the cap still again.
@@ -52,6 +54,9 @@ const SHAKE_TRIES_MAX = 6; // the step ends after this many tries even with miss
 
 // Lean in the hand: right, left, three times.
 export const LEAN_TARGETS = ["tilt_right", "tilt_left", "tilt_right", "tilt_left", "tilt_right", "tilt_left"];
+// Lean forward and back: away from the owner, towards the owner, three times.
+export const LEAN_FB_TARGETS = ["tilt_forward", "tilt_back", "tilt_forward", "tilt_back", "tilt_forward", "tilt_back"];
+const LEAN_STEPS = { lean: LEAN_TARGETS, lean_fb: LEAN_FB_TARGETS };
 
 // Knob in the hand: the cap pinched on edge and spun about its own axis. A try is
 // a burst of turning about that axis (sensor z) in the motion messages; a try that
@@ -88,6 +93,7 @@ export function buildSteps(options = {}) {
     { id: "turn_ccw", manual: true, timeout: 60, dir: 1 },
     { id: "handle", timeout: 90 },
     { id: "lean", timeout: 60, need: "tilt" },
+    { id: "lean_fb", timeout: 60, need: "tilt_forward" },
     { id: "hand", timeout: 90, need: "hand_knob" },
     { id: "press", timeout: 60 },
     { id: "flip", timeout: 60 },
@@ -253,9 +259,9 @@ export class CheckRun {
     } else if (s.id === "shake") {
       v.ghost = { type: "shake" };
       v.live = { count: st.shake || 0, want: SHAKE_WANT, tries: st.tries || 0 };
-    } else if (s.id === "lean") {
-      v.ghost = { type: "lean" };
-      v.live = { count: st.got || 0, want: LEAN_TARGETS.length, hint: st.hint || null };
+    } else if (s.id === "lean" || s.id === "lean_fb") {
+      v.ghost = { type: s.id };
+      v.live = { count: st.got || 0, want: LEAN_STEPS[s.id].length, hint: st.hint || null };
     } else if (s.id === "hand") {
       v.ghost = { type: "spin" };
       v.live = { count: st.count || 0, want: HAND_WANT, tries: st.tries || 0 };
@@ -304,6 +310,8 @@ export class CheckRun {
     if (o.shake && (extra.shake || 0) >= FALSE_ALARMS) out.push({ key: "shake", value: false, from: true, count: extra.shake });
     const tilts = (extra.tilt_left || 0) + (extra.tilt_right || 0);
     if (o.tilt && tilts >= FALSE_ALARMS) out.push({ key: "tilt", value: false, from: true, count: tilts });
+    const fb = (extra.tilt_forward || 0) + (extra.tilt_back || 0);
+    if (o.tilt_forward && fb >= FALSE_ALARMS) out.push({ key: "tilt_forward", value: false, from: true, count: fb });
     const hand = (extra.hand_cw || 0) + (extra.hand_ccw || 0);
     if (o.hand_knob && hand >= FALSE_ALARMS) out.push({ key: "hand_knob", value: false, from: true, count: hand });
     return out;
@@ -315,7 +323,7 @@ export class CheckRun {
     if (meta.version) lines.push(`integration ${meta.version}`);
     if (this.status?.firmware) lines.push(`firmware ${this.status.firmware}`);
     const o = this.options;
-    lines.push(`options knob=${!!o.knob} step=${o.knob_step} invert=${!!o.invert_rotation} motion=${!!o.motion_gestures} multi_press=${!!o.multi_press} tilt=${!!o.tilt} hand_knob=${!!o.hand_knob}`);
+    lines.push(`options knob=${!!o.knob} step=${o.knob_step} invert=${!!o.invert_rotation} motion=${!!o.motion_gestures} multi_press=${!!o.multi_press} tilt=${!!o.tilt} tilt_forward=${!!o.tilt_forward} hand_knob=${!!o.hand_knob}`);
     for (const s of this.steps) {
       const r = this.results[s.id];
       if (!r) continue;
@@ -488,12 +496,12 @@ export class CheckRun {
 
   _onEvent(kind, data) {
     const s = this.step, st = this._st;
-    if (s.id === "lean" && TILT.includes(kind)) {
+    if (LEAN_STEPS[s.id]?.includes(kind)) {
       this._leanEvent(kind);
       return;
     }
-    if (TILT.includes(kind)) {
-      // a lean step outside the lean step: tilt in the hand fired by itself
+    if (LEANS.includes(kind)) {
+      // a lean outside its own step: tilt in the hand fired by itself
       st.extra ??= {};
       st.extra[kind] = (st.extra[kind] || 0) + 1;
       return;
@@ -567,7 +575,7 @@ export class CheckRun {
   // Right, then left. A lean held on one side repeats its step: those are counted,
   // not held against it. A step for the side not asked for means the cap is held
   // the other way round, or the sides are wired backwards.
-  _leanTargets() { return LEAN_TARGETS; }
+  _leanTargets() { return LEAN_STEPS[this.step.id]; }
 
   _leanEvent(kind) {
     const st = this._st, targets = this._leanTargets(), got = st.got || 0;
@@ -641,13 +649,14 @@ export class CheckRun {
         return n >= want ? { status: "pass", values: { count: n } }
           : { status: "fail", reason: "not_detected", values: { count: n } };
       }
-      case "lean": {
-        const got = st.got || 0;
+      case "lean":
+      case "lean_fb": {
+        const got = st.got || 0, targets = LEAN_STEPS[s.id];
         const values = { repeats: st.repeats || 0, wrong: st.wrong || 0 };
         values.count = got;
-        if (got < LEAN_TARGETS.length) {
-          const next = LEAN_TARGETS[got];
-          return { status: "fail", reason: st.wrong ? "lean_wrong" : next === "tilt_left" ? "lean_left" : "lean_right", values };
+        if (got < targets.length) {
+          // "tilt_left" -> "lean_left": which side gave no event
+          return { status: "fail", reason: st.wrong ? "lean_wrong" : targets[got].replace("tilt_", "lean_"), values };
         }
         return st.wrong ? { status: "warn", reason: "lean_wrong", values } : { status: "pass", values };
       }

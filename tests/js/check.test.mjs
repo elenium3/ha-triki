@@ -415,6 +415,66 @@ test("lean does not follow invert_rotation: right is tilt_right", () => {
   assert.equal(run.results.lean.status, "pass");
 });
 
+test("the forward-back lean step is there only with its option", () => {
+  assert.ok(!new CheckRun({ options: { ...OPTS, tilt: true } }).steps.some((s) => s.id === "lean_fb"));
+  const steps = new CheckRun({ options: { ...OPTS, tilt: true, tilt_forward: true } }).steps.map((s) => s.id);
+  assert.equal(steps.indexOf("lean_fb"), steps.indexOf("lean") + 1);
+});
+
+test("lean_fb: forward then back three times passes; repeats while held are fine", () => {
+  const { run } = rig({ ...OPTS, tilt_forward: true });
+  goTo(run, "lean_fb");
+  run.start();
+  assert.equal(run.view().ghost.type, "lean_fb");
+  run.feedEvent("tilt_forward", { repeat: false });
+  run.feedEvent("tilt_forward", { repeat: true });
+  assert.equal(run.view().live.count, 1);
+  assert.equal(run.view().live.want, 6);
+  for (let i = 0; i < 3; i++) {
+    if (i) run.feedEvent("tilt_forward", { repeat: false });
+    run.feedEvent("tilt_back", { repeat: false });
+  }
+  assert.equal(run.results.lean_fb.status, "pass");
+  assert.equal(run.results.lean_fb.values.repeats, 1);
+});
+
+test("lean_fb: back first warns; a side lean during it is a false alarm; a timeout names the missing side", () => {
+  const { run } = rig({ ...OPTS, tilt: true, tilt_forward: true });
+  goTo(run, "lean_fb");
+  run.start();
+  run.feedEvent("tilt_back", { repeat: false }); // held the wrong way round
+  assert.equal(run.view().live.hint, "lean_wrong");
+  run.feedEvent("tilt_right", { repeat: false }); // a side lean, not asked for here
+  for (let i = 0; i < 3; i++) {
+    run.feedEvent("tilt_forward", { repeat: false });
+    run.feedEvent("tilt_back", { repeat: false });
+  }
+  const r = run.results.lean_fb;
+  assert.equal(r.status, "warn");
+  assert.match(r.values.extra, /tilt_right×1/);
+
+  const again = rig({ ...OPTS, tilt_forward: true });
+  goTo(again.run, "lean_fb");
+  again.run.start();
+  again.run.feedEvent("tilt_forward", { repeat: false });
+  again.clock.advance(61_000);
+  assert.equal(again.run.results.lean_fb.reason, "lean_back");
+});
+
+test("a forward lean during the side lean step is a false alarm; twice suggests turning it off", () => {
+  const { run } = rig({ ...OPTS, tilt: true, tilt_forward: true });
+  goTo(run, "lean");
+  run.start();
+  run.feedEvent("tilt_forward", { repeat: false });
+  run.feedEvent("tilt_back", { repeat: false });
+  leanAll(run);
+  assert.equal(run.results.lean.status, "warn"); // done, with false alarms
+  assert.match(run.results.lean.values.extra, /tilt_forward×1/);
+  assert.ok(keys(run).includes("tilt_forward=false"));
+  assert.ok(!keys(run).includes("tilt=false"));
+  assert.match(run.report(), /tilt_forward=true/);
+});
+
 test("a lean is never counted as a knob step", () => {
   const { run, clock } = rig({ ...OPTS, tilt: true });
   goTo(run, "turn_cw");

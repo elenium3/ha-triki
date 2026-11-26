@@ -20,6 +20,7 @@ from .const import (
     CONF_SHAKE,
     CONF_SLEEP_TIMEOUT,
     CONF_TILT,
+    CONF_TILT_FORWARD,
     CONF_WAKE_AS_PRESS,
     DEFAULT_HAND_KNOB,
     DEFAULT_IDLE_TIMEOUT,
@@ -32,6 +33,7 @@ from .const import (
     DEFAULT_SHAKE,
     DEFAULT_SLEEP_TIMEOUT,
     DEFAULT_TILT,
+    DEFAULT_TILT_FORWARD,
     DEFAULT_WAKE_AS_PRESS,
 )
 from .protocol import DEFAULT_RATE, SUPPORTED_RATES
@@ -48,6 +50,7 @@ class TrikiOptions:
     knob: bool = DEFAULT_KNOB
     shake: bool = DEFAULT_SHAKE
     tilt: bool = DEFAULT_TILT
+    tilt_forward: bool = DEFAULT_TILT_FORWARD
     hand_knob: bool = DEFAULT_HAND_KNOB
     motion_gestures: bool = DEFAULT_MOTION_GESTURES
     multi_press: bool = DEFAULT_MULTI_PRESS
@@ -72,6 +75,7 @@ class TrikiOptions:
             knob=bool(o.get(CONF_KNOB, DEFAULT_KNOB)),
             shake=bool(o.get(CONF_SHAKE, DEFAULT_SHAKE)),
             tilt=bool(o.get(CONF_TILT, DEFAULT_TILT)),
+            tilt_forward=bool(o.get(CONF_TILT_FORWARD, DEFAULT_TILT_FORWARD)),
             hand_knob=bool(o.get(CONF_HAND_KNOB, DEFAULT_HAND_KNOB)),
             motion_gestures=bool(o.get(CONF_MOTION_GESTURES, DEFAULT_MOTION_GESTURES)),
             multi_press=bool(o.get(CONF_MULTI_PRESS, DEFAULT_MULTI_PRESS)),

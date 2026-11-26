@@ -22,6 +22,7 @@ from .const import (
     CONF_RATE,
     CONF_SHAKE,
     CONF_TILT,
+    CONF_TILT_FORWARD,
     DOMAIN,
 )
 from .orientation import CalibrationError
@@ -100,6 +101,7 @@ def status(dev: TrikiDevice) -> dict[str, Any]:
             "multi_press": dev.options.multi_press,
             "shake": dev.options.shake,
             "tilt": dev.options.tilt,
+            "tilt_forward": dev.options.tilt_forward,
             "hand_knob": dev.options.hand_knob,
             "multi_press_window": dev.options.multi_press_window,
         },
@@ -267,6 +269,7 @@ _APPLY_OPTIONS = vol.Schema(
         ),
         vol.Optional(CONF_SHAKE): bool,
         vol.Optional(CONF_TILT): bool,
+        vol.Optional(CONF_TILT_FORWARD): bool,
         vol.Optional(CONF_HAND_KNOB): bool,
     }
 )

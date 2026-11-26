@@ -18,6 +18,7 @@ CONF_MULTI_PRESS = "multi_press"
 CONF_KNOB = "knob"
 CONF_SHAKE = "shake"
 CONF_TILT = "tilt"
+CONF_TILT_FORWARD = "tilt_forward"
 CONF_HAND_KNOB = "hand_knob"
 
 CONF_SLEEP_TIMEOUT = "sleep_timeout"
@@ -39,6 +40,7 @@ DEFAULT_MULTI_PRESS = False
 DEFAULT_KNOB = False
 DEFAULT_SHAKE = False
 DEFAULT_TILT = False
+DEFAULT_TILT_FORWARD = False
 DEFAULT_HAND_KNOB = False
 DEFAULT_MULTI_PRESS_WINDOW = 0.5  # s between releasing and pressing again
 
@@ -64,6 +66,8 @@ EVENT_TYPES = [
     "rotate_ccw",
     "tilt_left",
     "tilt_right",
+    "tilt_forward",
+    "tilt_back",
     "shake",
     "tap",
     "throw",

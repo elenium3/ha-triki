@@ -58,7 +58,7 @@ const GESTURES = [
   ["press", ["press"], null], ["double_press", ["double_press"], "multi_press"],
   ["triple_press", ["triple_press"], "multi_press"], ["long_press", ["long_press"], null],
   ["knob", ["rotate_cw", "rotate_ccw"], "knob"], ["hand_knob", ["hand_cw", "hand_ccw"], "hand_knob"],
-  ["tilt", ["tilt_left", "tilt_right"], "tilt"],
+  ["tilt", ["tilt_left", "tilt_right"], "tilt"], ["tilt_forward", ["tilt_forward", "tilt_back"], "tilt_forward"],
   ["shake", ["shake"], "shake"], ["flip", ["flip"], "motion_gestures"],
   ["tap", ["tap", "double_tap"], "motion_gestures"], ["throw", ["throw"], "motion_gestures"],
 ];
@@ -80,12 +80,12 @@ const STRINGS = {
     cal: { find: "Find the dot above the Z on the green side (circled in the photo). On the model, that edge has the yellow stripe.", flat: "Lay the cap on the table, either side up, with that edge away from you. Let go and press Done.", heading: "Lay the cap on the table, that edge away from you, and press Done. The stripe on the model moves to the far edge too.", turned: "Direction aligned", logo: "Now the logo (once per cap: it's crimped on at any angle). Lay the cap green side up with the Z upright and the dot on top, then flip it over its right edge. Turn the logo below with the slider until it matches your cap.", resin: "Green side", metal: "After the flip", next: "Done", cancel: "Cancel", skip: "Skip", saved: "Calibrated",
       err: { moving: "It's moving: hold still for a second", not_flat: "It's not lying flat", asleep: "The cap is asleep: wake it first", no_data: "No data yet: wake the cap" } },
     glist: { title: "What the cap can do", hint: "Tap a name to see how. It lights up when the cap does it.", off: "turned off in the integration options",
-      knob: "Knob ↻ ↺", tilt: "Tilt ← →", hand_knob: "Knob in the hand ↻ ↺", how: { press: "Press the whole cap.", double_press: "Two quick presses.", triple_press: "Three quick presses.",
-        long_press: "Press and hold.", knob: "Turn it flat on the table, like a knob.", tilt: "Hold it in your hand and lean it right or left.", hand_knob: "Pinch it by its flat sides between two fingers, on edge, and spin it with your thumb.",
+      knob: "Knob ↻ ↺", tilt: "Tilt ← →", tilt_forward: "Tilt ↑ ↓", hand_knob: "Knob in the hand ↻ ↺", how: { press: "Press the whole cap.", double_press: "Two quick presses.", triple_press: "Three quick presses.",
+        long_press: "Press and hold.", knob: "Turn it flat on the table, like a knob.", tilt: "Hold it in your hand and lean it right or left.", tilt_forward: "Hold it in your hand and lean it away from you or towards you.", hand_knob: "Pinch it by its flat sides between two fingers, on edge, and spin it with your thumb.",
         shake: "Shake it sharply a few times.", flip: "Flip it onto the other side.", tap: "Tap the table next to it with a finger.", throw: "Toss it up and catch it." } },
     button: "Button", rate: "Hz", linkq: "Frames received this session", history: "Last 10 s", nodevice: "No Triki cap found. Add one in Settings → Devices & services.",
     check: { title: "Check", open: "Check",
-      steps: { rest: "Lying still", flat: "Starting position", tilt: "Tilt", turn_cw: "Knob clockwise", turn_ccw: "Knob counter-clockwise", handle: "Pick up and put down", lean: "Lean in the hand", hand: "Knob in the hand", press: "Button", flip: "Flip", tap: "Tap", shake: "Shake", throw: "Toss", drift: "Direction drift", sleep: "Sleep and wake" },
+      steps: { rest: "Lying still", flat: "Starting position", tilt: "Tilt", turn_cw: "Knob clockwise", turn_ccw: "Knob counter-clockwise", handle: "Pick up and put down", lean: "Lean in the hand", lean_fb: "Lean forward and back", hand: "Knob in the hand", press: "Button", flip: "Flip", tap: "Tap", shake: "Shake", throw: "Toss", drift: "Direction drift", sleep: "Sleep and wake" },
       text: {
         identify: "Pick the cap below, or just press it.",
         wake: "Press the cap to wake it.",
@@ -96,6 +96,7 @@ const STRINGS = {
         turn_ccw: "Now the same counter-clockwise: two quarter turns, letting go in between. Then press Done.",
         knobOff: "The knob is off in the options, so this step only checks that the model turns with the cap.",
         lean: "Hold the cap level in your hand, dot edge towards you. Lean it right about 30° until Tilt → shows, then level it; lean it left, then level it. Do this three times.",
+        lean_fb: "Hold the cap level in your hand, dot edge towards you. Lean it away from you about 30° until Tilt ↑ shows, then level it; lean it towards you, then level it. Do this three times.",
         hand: "Pinch the cap by its two flat sides between your index and middle finger, so it stands on edge, and spin it about its own axis with your thumb. Three spins one way, then three the other way, a second apart.",
         tap: "Tap the table next to the cap with a finger 2–3 times, a second apart.",
         shake: "Take the cap in your hand and shake it 3 times, a couple of seconds apart, just as you will in real use.",
@@ -120,6 +121,7 @@ const STRINGS = {
         multi_press_window: "Your double press arrived as two presses: set Multi-press window to {value} s (now {from} s).",
         shake: "Shake fired on its own ×{count}: turn it off.",
         tilt: "Tilt in the hand fired on its own ×{count}: turn it off.",
+        tilt_forward: "Tilt forward and back fired on its own ×{count}: turn it off.",
         hand_knob: "Knob in the hand fired on its own ×{count}: turn it off." },
       values: { rest: "{rate} Hz of {asked}, {loss_pct}% lost, noise {noise_dps}°/s, via {via}", turn: "{steps} steps for {angle}°", drift: "{drift_deg_min}°/min", handle: "Pick-ups: {count}.", shake: "{count} of {tries}", sleep: "dozed for {doze_s} s", hand: "{count} of {tries} spins, {steps} steps for {angle}°" },
       reason: {
@@ -139,6 +141,8 @@ const STRINGS = {
         knob_off: "The model turned with the cap. Knob steps weren't checked: the knob is off in the options.",
         lean_right: "Leaning right gave no event.",
         lean_left: "Leaning left gave no event.",
+        lean_forward: "Leaning forward gave no event.",
+        lean_back: "Leaning back gave no event.",
         lean_wrong: "A lean registered on the wrong side: hold the dot edge towards you.",
         hand_none: "The spins gave no steps. Hold the cap on edge and spin it about its own axis.",
         hand_no_spin: "No spin was seen: the cap wasn't turned about its own axis.",
@@ -163,7 +167,7 @@ const STRINGS = {
     gestures: {
       press: "Press", double_press: "Double press", triple_press: "Triple press",
       long_press: "Long press", long_press_end: "Released", tap: "Tap", double_tap: "Double tap", shake: "Shake",
-      throw: "Toss", flip: "Flip", rotate_cw: "Knob ↻", rotate_ccw: "Knob ↺", hand_cw: "In hand ↻", hand_ccw: "In hand ↺", tilt_left: "Tilt ←", tilt_right: "Tilt →", wake: "Woke up", motion: "Motion",
+      throw: "Toss", flip: "Flip", rotate_cw: "Knob ↻", rotate_ccw: "Knob ↺", hand_cw: "In hand ↻", hand_ccw: "In hand ↺", tilt_left: "Tilt ←", tilt_right: "Tilt →", tilt_forward: "Tilt ↑", tilt_back: "Tilt ↓", wake: "Woke up", motion: "Motion",
     },
   },
   ru: {
@@ -183,12 +187,12 @@ const STRINGS = {
       err: { moving: "Крышка двигается: замрите на секунду", not_flat: "Крышка лежит неровно", asleep: "Крышка спит: сначала разбудите её", no_data: "Данных пока нет: разбудите крышку" } },
     reset: "Выровнять направление",
     glist: { title: "Что умеет крышка", hint: "Нажмите на название, чтобы узнать, как это сделать. Жест загорается, когда крышка его замечает.", off: "выключено в настройках интеграции",
-      knob: "Крутилка ↻ ↺", tilt: "Наклон ← →", hand_knob: "Крутилка в руке ↻ ↺", how: { press: "Нажмите на крышку: она вся — кнопка.", double_press: "Два быстрых нажатия.", triple_press: "Три быстрых нажатия.",
-        long_press: "Нажмите и подержите.", knob: "Крутите её прямо на столе, как ручку.", tilt: "Возьмите в руку и наклоните вправо или влево.", hand_knob: "Зажмите крышку плоскими сторонами между двумя пальцами, на ребре, и крутите большим пальцем.",
+      knob: "Крутилка ↻ ↺", tilt: "Наклон ← →", tilt_forward: "Наклон ↑ ↓", hand_knob: "Крутилка в руке ↻ ↺", how: { press: "Нажмите на крышку: она вся — кнопка.", double_press: "Два быстрых нажатия.", triple_press: "Три быстрых нажатия.",
+        long_press: "Нажмите и подержите.", knob: "Крутите её прямо на столе, как ручку.", tilt: "Возьмите в руку и наклоните вправо или влево.", tilt_forward: "Возьмите в руку и наклоните от себя или к себе.", hand_knob: "Зажмите крышку плоскими сторонами между двумя пальцами, на ребре, и крутите большим пальцем.",
         shake: "Резко встряхните несколько раз.", flip: "Переверните на другую сторону.", tap: "Стукните пальцем по столу рядом.", throw: "Подбросьте и поймайте." } },
     led: "Диод", button: "Кнопка", rate: "Гц", linkq: "Дошло кадров за сеанс", history: "Последние 10 с",
     check: { title: "Проверка", open: "Проверка",
-      steps: { rest: "Лежит спокойно", flat: "Исходное положение", tilt: "Наклон", turn_cw: "Крутилка по часовой", turn_ccw: "Крутилка против часовой", handle: "Взять и положить", lean: "Наклон в руке", hand: "Крутилка в руке", press: "Кнопка", flip: "Переворот", tap: "Стук", shake: "Встряхивание", throw: "Бросок", drift: "Уход направления", sleep: "Сон и пробуждение" },
+      steps: { rest: "Лежит спокойно", flat: "Исходное положение", tilt: "Наклон", turn_cw: "Крутилка по часовой", turn_ccw: "Крутилка против часовой", handle: "Взять и положить", lean: "Наклон в руке", lean_fb: "Наклон вперёд и назад", hand: "Крутилка в руке", press: "Кнопка", flip: "Переворот", tap: "Стук", shake: "Встряхивание", throw: "Бросок", drift: "Уход направления", sleep: "Сон и пробуждение" },
       text: {
         identify: "Выберите крышку ниже или нажмите на неё.",
         wake: "Нажмите на крышку, чтобы её разбудить.",
@@ -203,6 +207,7 @@ const STRINGS = {
         handle: "Возьмите крышку со стола, как перед жестом, подержите и положите обратно. 5 раз, каждый раз чуть по-разному. Специально не крутите и не наклоняйте: всё, что сработает, — ложная тревога. Подъём засчитывается, когда крышка снова спокойно лежит на столе.",
         sleep: "Положите крышку и не трогайте. Сейчас Home Assistant отключит её, как после простоя: около 3 минут она засыпает, и нажатия в это время не доходят. Когда здесь появится «Спит», нажмите на крышку один раз. Шаг можно пропустить.",
         lean: "Держите крышку в руке ровно, краем с точкой к себе. Наклоните вправо примерно на 30°, пока не появится «Наклон →», и выровняйте; потом так же влево. Так 3 раза.",
+        lean_fb: "Держите крышку в руке ровно, краем с точкой к себе. Наклоните от себя примерно на 30°, пока не появится «Наклон ↑», и выровняйте; потом так же к себе. Так 3 раза.",
         hand: "Зажмите крышку плоскими сторонами между указательным и средним пальцем, чтобы она стояла на ребре, и крутите её большим пальцем вокруг собственной оси. Три прокрутки в одну сторону, потом три в другую, с паузой около секунды.",
         throw: "Подбросьте крышку на 10–20 см и поймайте. Шаг можно пропустить.",
         press: "Нажимайте в таком порядке (долгое нажатие — держите около секунды):",
@@ -223,6 +228,7 @@ const STRINGS = {
         multi_press_window: "Двойное нажатие пришло как два одиночных: «Окно двойного и тройного нажатия» — {value} с вместо {from} с.",
         shake: "«Встряхивание» сработало само ×{count}: выключить его.",
         tilt: "«Наклон в руке» сработал сам ×{count}: выключить его.",
+        tilt_forward: "«Наклон вперёд и назад» сработал сам ×{count}: выключить его.",
         hand_knob: "«Крутилка в руке» сработала сама ×{count}: выключите её." },
       values: { rest: "{rate} Гц из {asked}, потеряно {loss_pct}%, шум {noise_dps}°/с, через {via}", turn: "Шаги: {steps} за {angle}°", drift: "{drift_deg_min}°/мин", handle: "Подъёмов: {count}.", shake: "{count} из {tries}", sleep: "засыпала {doze_s} с", hand: "{count} из {tries} прокруток, {steps} шагов на {angle}°" },
       reason: {
@@ -242,6 +248,8 @@ const STRINGS = {
         knob_off: "Модель повернулась вместе с крышкой. Шаги крутилки не проверялись: она выключена в настройках.",
         lean_right: "На наклон вправо событие не пришло.",
         lean_left: "На наклон влево событие не пришло.",
+        lean_forward: "На наклон вперёд событие не пришло.",
+        lean_back: "На наклон назад событие не пришло.",
         lean_wrong: "Пришёл наклон в другую сторону: держите крышку краем с точкой к себе.",
         hand_none: "На прокрутки не пришло ни одного шага. Держите крышку на ребре и крутите вокруг её собственной оси.",
         hand_no_spin: "Прокруток не видно: крышку не вращали вокруг собственной оси.",
@@ -267,7 +275,7 @@ const STRINGS = {
     gestures: {
       press: "Нажатие", double_press: "Двойное нажатие", triple_press: "Тройное нажатие",
       long_press: "Долгое нажатие", long_press_end: "Отпущено", tap: "Стук", double_tap: "Двойной стук", shake: "Встряхивание",
-      throw: "Бросок", flip: "Переворот", rotate_cw: "Крутилка ↻", rotate_ccw: "Крутилка ↺", hand_cw: "В руке ↻", hand_ccw: "В руке ↺", tilt_left: "Наклон ←", tilt_right: "Наклон →", wake: "Проснулась",
+      throw: "Бросок", flip: "Переворот", rotate_cw: "Крутилка ↻", rotate_ccw: "Крутилка ↺", hand_cw: "В руке ↻", hand_ccw: "В руке ↺", tilt_left: "Наклон ←", tilt_right: "Наклон →", tilt_forward: "Наклон ↑", tilt_back: "Наклон ↓", wake: "Проснулась",
       motion: "Движение",
     },
   },
@@ -288,12 +296,12 @@ const STRINGS = {
     cal: { find: "Znajdź na zielonej stronie kropkę nad literą Z (zakreśloną na zdjęciu). Na modelu tę krawędź oznacza żółty pasek.", flat: "Połóż kapsel na stole dowolną stroną do góry, tą krawędzią od siebie. Puść go i naciśnij Gotowe.", heading: "Połóż kapsel na stole tą krawędzią od siebie i naciśnij Gotowe: pasek na modelu też przejdzie na krawędź najdalej od ciebie.", turned: "Kierunek wyrównany", logo: "Teraz logo (raz na kapsel: metalową część zaciśnięto pod przypadkowym kątem). Połóż kapsel zieloną stroną do góry, z literą Z prosto i kropką na górze, a potem odwróć go przez prawą krawędź. Obracaj logo poniżej suwakiem, aż będzie wyglądać jak na twoim kapslu.", resin: "Zielona strona", metal: "Po odwróceniu", next: "Gotowe", cancel: "Anuluj", skip: "Pomiń", saved: "Skalibrowano",
       err: { moving: "Kapsel się rusza: niech poleży chwilę bez ruchu", not_flat: "Kapsel nie leży płasko", asleep: "Kapsel śpi: najpierw go obudź", no_data: "Jeszcze brak danych: obudź kapsel" } },
     glist: { title: "Co potrafi kapsel", hint: "Kliknij nazwę, żeby zobaczyć jak. Gest się podświetla, gdy kapsel go wykona.", off: "wyłączone w opcjach integracji",
-      knob: "Pokrętło ↻ ↺", tilt: "Przechył ← →", hand_knob: "Pokrętło w dłoni ↻ ↺", how: { press: "Naciśnij cały kapsel.", double_press: "Dwa szybkie naciśnięcia.", triple_press: "Trzy szybkie naciśnięcia.",
-        long_press: "Naciśnij i przytrzymaj.", knob: "Obracaj go płasko na stole jak pokrętło.", tilt: "Trzymaj go w dłoni i przechylaj w prawo lub w lewo.", hand_knob: "Chwyć kapsel dwoma palcami za płaskie strony, tak żeby stał na krawędzi, i obracaj go kciukiem.",
+      knob: "Pokrętło ↻ ↺", tilt: "Przechył ← →", tilt_forward: "Przechył ↑ ↓", hand_knob: "Pokrętło w dłoni ↻ ↺", how: { press: "Naciśnij cały kapsel.", double_press: "Dwa szybkie naciśnięcia.", triple_press: "Trzy szybkie naciśnięcia.",
+        long_press: "Naciśnij i przytrzymaj.", knob: "Obracaj go płasko na stole jak pokrętło.", tilt: "Trzymaj go w dłoni i przechylaj w prawo lub w lewo.", tilt_forward: "Trzymaj go w dłoni i przechylaj od siebie lub do siebie.", hand_knob: "Chwyć kapsel dwoma palcami za płaskie strony, tak żeby stał na krawędzi, i obracaj go kciukiem.",
         shake: "Potrząśnij nim energicznie kilka razy.", flip: "Odwróć go na drugą stronę.", tap: "Stuknij palcem w stół obok niego.", throw: "Podrzuć go i złap." } },
     reset: "Wyrównaj kierunek", led: "Dioda", button: "Przycisk", rate: "Hz", linkq: "Odebrane ramki w sesji", history: "Ostatnie 10 s",
     check: { title: "Test", open: "Test",
-      steps: { rest: "Spoczynek", flat: "Pozycja wyjściowa", tilt: "Przechył", turn_cw: "Pokrętło w prawo", turn_ccw: "Pokrętło w lewo", handle: "Podnieś i odłóż", lean: "Przechył w dłoni", hand: "Pokrętło w dłoni", press: "Przycisk", flip: "Odwrócenie", tap: "Stuknięcie", shake: "Potrząśnięcie", throw: "Podrzut", drift: "Dryf kierunku", sleep: "Sen i pobudka" },
+      steps: { rest: "Spoczynek", flat: "Pozycja wyjściowa", tilt: "Przechył", turn_cw: "Pokrętło w prawo", turn_ccw: "Pokrętło w lewo", handle: "Podnieś i odłóż", lean: "Przechył w dłoni", lean_fb: "Przechył do przodu i do tyłu", hand: "Pokrętło w dłoni", press: "Przycisk", flip: "Odwrócenie", tap: "Stuknięcie", shake: "Potrząśnięcie", throw: "Podrzut", drift: "Dryf kierunku", sleep: "Sen i pobudka" },
       text: {
         identify: "Wybierz kapsel poniżej albo go naciśnij.",
         wake: "Naciśnij kapsel, żeby go obudzić.",
@@ -308,6 +316,7 @@ const STRINGS = {
         handle: "Podnieś kapsel ze stołu tak, jak robisz to przed gestem, potrzymaj i odłóż. 5 razy, za każdym razem trochę inaczej. Celowo go nie obracaj ani nie przechylaj: wszystko, co wtedy zadziała, to fałszywy alarm. Podniesienie się liczy, gdy kapsel znów leży nieruchomo na stole.",
         sleep: "Odłóż kapsel i nie dotykaj go. Home Assistant rozłączy go teraz jak po bezczynności: przez około 3 minuty kapsel zasypia i naciśnięcia nie docierają. Gdy pojawi się tu „Śpi”, naciśnij kapsel raz. Ten krok możesz pominąć.",
         lean: "Trzymaj kapsel poziomo w dłoni, krawędzią z kropką do siebie. Przechyl go w prawo o ok. 30°, aż pojawi się „Przechył →”, i wróć do poziomu; potem w lewo i znów do poziomu. Trzy razy.",
+        lean_fb: "Trzymaj kapsel poziomo w dłoni, krawędzią z kropką do siebie. Przechyl go od siebie o ok. 30°, aż pojawi się „Przechył ↑”, i wróć do poziomu; potem do siebie i znów do poziomu. Trzy razy.",
         hand: "Chwyć kapsel palcem wskazującym i środkowym za płaskie strony, tak żeby stał na krawędzi, i obracaj go kciukiem wokół własnej osi. Zrób trzy obroty w jedną stronę, potem trzy w drugą, mniej więcej co sekundę.",
         throw: "Podrzuć kapsel na 10–20 cm i złap. Ten krok możesz pominąć.",
         press: "Naciskaj w tej kolejności (długie naciśnięcie: przytrzymaj ok. sekundy):",
@@ -328,6 +337,7 @@ const STRINGS = {
         multi_press_window: "Twoje podwójne naciśnięcie doszło jako dwa pojedyncze: ustaw „Czas na podwójne/potrójne naciśnięcie” na {value} s (teraz {from} s).",
         shake: "Potrząśnięcie zadziałało samo ×{count}: wyłącz je.",
         tilt: "Przechył w dłoni zadziałał sam ×{count}: wyłącz go.",
+        tilt_forward: "Przechył do przodu i do tyłu zadziałał sam ×{count}: wyłącz go.",
         hand_knob: "Pokrętło w dłoni zadziałało samo ×{count}: wyłącz je." },
       values: { rest: "{rate} Hz z {asked}, utrata {loss_pct}%, szum {noise_dps}°/s, przez {via}", turn: "{steps} kroków na {angle}°", drift: "{drift_deg_min}°/min", handle: "Podniesień: {count}.", shake: "{count} z {tries}", sleep: "zasypiał {doze_s} s", hand: "{count} z {tries} obrotów, {steps} kroków na {angle}°" },
       reason: {
@@ -347,6 +357,8 @@ const STRINGS = {
         knob_off: "Model obrócił się razem z kapslem. Kroków pokrętła nie sprawdzano, bo pokrętło jest wyłączone w opcjach.",
         lean_right: "Przechył w prawo nic nie wywołał.",
         lean_left: "Przechył w lewo nic nie wywołał.",
+        lean_forward: "Przechył do przodu nic nie wywołał.",
+        lean_back: "Przechył do tyłu nic nie wywołał.",
         lean_wrong: "Wykryto przechył w drugą stronę: trzymaj kapsel krawędzią z kropką do siebie.",
         hand_none: "Obroty nie dały żadnego kroku. Trzymaj kapsel pionowo i obracaj go wokół własnej osi.",
         hand_no_spin: "Nie widać obrotu: kapsel nie był obracany wokół własnej osi.",
@@ -373,7 +385,7 @@ const STRINGS = {
       press: "Naciśnięcie", double_press: "Podwójne naciśnięcie",
       triple_press: "Potrójne naciśnięcie", long_press: "Długie naciśnięcie", long_press_end: "Zwolniono", tap: "Stuknięcie",
       double_tap: "Podwójne stuknięcie", shake: "Potrząśnięcie", throw: "Podrzut", flip: "Odwrócenie",
-      rotate_cw: "Pokrętło ↻", rotate_ccw: "Pokrętło ↺", hand_cw: "W dłoni ↻", hand_ccw: "W dłoni ↺", tilt_left: "Przechył ←", tilt_right: "Przechył →", wake: "Pobudka", motion: "Ruch",
+      rotate_cw: "Pokrętło ↻", rotate_ccw: "Pokrętło ↺", hand_cw: "W dłoni ↻", hand_ccw: "W dłoni ↺", tilt_left: "Przechył ←", tilt_right: "Przechył →", tilt_forward: "Przechył ↑", tilt_back: "Przechył ↓", wake: "Pobudka", motion: "Ruch",
     },
   },
 };
@@ -413,6 +425,11 @@ export function ghostMotion(type, sec) {
     const t = sec % 4;
     const lean = 40 * DEG * (between(t, 0, 0.7) - between(t, 1.2, 1.9) - between(t, 2, 2.7) + between(t, 3.2, 3.9));
     return { lift: 0.25, lean };
+  }
+  if (type === "lean_fb") { // in the hand: lean away, back, lean towards, back
+    const t = sec % 4;
+    const tilt = 40 * DEG * (between(t, 0, 0.7) - between(t, 1.2, 1.9) - between(t, 2, 2.7) + between(t, 3.2, 3.9));
+    return { lift: 0.25, tilt };
   }
   if (type === "press") { // pushed down once, then a pause
     const t = sec % 2;
@@ -1446,12 +1463,12 @@ class TrikiCard extends HTMLElement {
         el.checkPanel.querySelectorAll("li").forEach((li, i) => li.classList.toggle("ok", i < live.got));
       }
       if ((v.id === "rest" || v.id === "drift") && live.moved) set("cHint", t.reason.moved);
-      if (["tap", "shake", "throw", "lean", "handle", "hand"].includes(v.id)) set("cCount", `${live.count} / ${live.want}`);
+      if (["tap", "shake", "throw", "lean", "lean_fb", "handle", "hand"].includes(v.id)) set("cCount", `${live.count} / ${live.want}`);
       if (v.id === "shake" || v.id === "hand") set("cHint", live.tries > live.count ? this._fmt(t.tries, { n: live.tries }) : "");
       if (v.id === "sleep" && v.phase === "running") {
         set("cHint", this._fmt(t.sleepStage[live.stage] || "", { left: live.left ?? "—" }));
       }
-      if (v.id === "lean") set("cHint", live.hint ? t.reason[live.hint] : "");
+      if (v.id === "lean" || v.id === "lean_fb") set("cHint", live.hint ? t.reason[live.hint] : "");
       if (v.extra && v.phase === "running") {
         const list = Object.entries(v.extra).map(([k, n]) => `${this._t.gestures[k] || k} ×${n}`).join(", ");
         set("cHint", this._fmt(t.reason.extra, { extra: list }));
@@ -1508,8 +1525,8 @@ class TrikiCard extends HTMLElement {
     let live = "";
     if (v.id === "turn_cw" || v.id === "turn_ccw") {
       live = `<div class="big"><div><small>${t.count}</small><b id="cSteps">0</b></div><div><small>${t.angle}</small><b id="cAngle">0°</b></div></div><div class="hint" id="cWrong"></div>`;
-    } else if (["tap", "shake", "throw", "lean", "handle", "hand"].includes(v.id)) {
-      const label = { lean: t.leans, shake: t.recognised, hand: t.recognised, handle: t.lifts }[v.id] || t.times;
+    } else if (["tap", "shake", "throw", "lean", "lean_fb", "handle", "hand"].includes(v.id)) {
+      const label = { lean: t.leans, lean_fb: t.leans, shake: t.recognised, hand: t.recognised, handle: t.lifts }[v.id] || t.times;
       live = `<div class="big"><div><small>${label}</small><b id="cCount">0 / ${v.live.want}</b></div></div><div class="hint" id="cHint"></div>`;
     } else if (["tilt", "flip", "press", "rest", "drift", "sleep"].includes(v.id)) {
       live = `<div class="hint" id="cHint"></div>`;

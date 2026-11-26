@@ -63,6 +63,16 @@ blueprint:
       default: []
       selector:
         action: {}
+    tilt_forward:
+      name: Tilt forward
+      default: []
+      selector:
+        action: {}
+    tilt_back:
+      name: Tilt back
+      default: []
+      selector:
+        action: {}
     shake:
       name: Shake
       default: []
@@ -117,6 +127,10 @@ actions:
         sequence: !input tilt_right
       - conditions: "{{ event == 'tilt_left' }}"
         sequence: !input tilt_left
+      - conditions: "{{ event == 'tilt_forward' }}"
+        sequence: !input tilt_forward
+      - conditions: "{{ event == 'tilt_back' }}"
+        sequence: !input tilt_back
       - conditions: "{{ event == 'shake' }}"
         sequence: !input shake
       - conditions: "{{ event == 'flip' }}"

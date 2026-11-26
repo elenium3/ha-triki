@@ -61,6 +61,7 @@ Instalacja ręczna, bez HACS: [Installation](docs/installation.md) (po angielsku
 | Pokrętło | obracaj kapsel leżący płasko na stole | `rotate_cw`, `rotate_ccw` | wyłączone |
 | Pokrętło w dłoni | trzymaj kapsel pionowo w dwóch palcach i obracaj go kciukiem | `rotate_cw`, `rotate_ccw` z `source: hand` | wyłączone |
 | Przechył | trzymaj poziomo i przechyl w prawo albo w lewo | `tilt_right`, `tilt_left` | wyłączone |
+| Przechył do przodu i do tyłu | trzymaj poziomo i przechyl od siebie albo do siebie | `tilt_forward`, `tilt_back` | wyłączone |
 | Potrząśnięcie | potrząsaj mocno przez sekundę | `shake` | wyłączone |
 | Odwrócenie, stuknięcie, podrzut | eksperymentalne | `flip`, `tap`, `throw` | wyłączone |
 

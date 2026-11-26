@@ -77,6 +77,7 @@ Manual install, without HACS: [Installation](docs/installation.md).
 | Knob | turn it flat on the table | `rotate_cw`, `rotate_ccw` | off |
 | Knob in the hand | pinch it on edge between two fingers and spin it with the thumb | `rotate_cw`, `rotate_ccw` with `source: hand` | off |
 | Tilt | hold it level, lean right or left | `tilt_right`, `tilt_left` | off |
+| Tilt forward and back | hold it level, lean away from you or towards you | `tilt_forward`, `tilt_back` | off |
 | Shake | a second of sharp shaking | `shake` | off |
 | Flip, tap, toss | experimental | `flip`, `tap`, `throw` | off |
 
@@ -139,7 +140,7 @@ button? Switch the rest off in the card's settings. [Live 3D card](docs/live-car
 
 | Entity | Notes |
 |---|---|
-| `event.<name>_action` | `wake`, `single_press`, `multi_press` (`press_count`), `long_press_start`, `long_press_end`, `rotate_cw` / `rotate_ccw` (`steps`, `degrees`, `speed`, `position`), `tilt_left` / `tilt_right` (`repeat`), `shake`, `tap`, `throw`, `flip` |
+| `event.<name>_action` | `wake`, `single_press`, `multi_press` (`press_count`), `long_press_start`, `long_press_end`, `rotate_cw` / `rotate_ccw` (`steps`, `degrees`, `speed`, `position`), `tilt_left` / `tilt_right` / `tilt_forward` / `tilt_back` (`repeat`), `shake`, `tap`, `throw`, `flip` |
 | `binary_sensor.<name>_button` | live button state, off while asleep |
 | `binary_sensor.<name>_connected` | diagnostic |
 | `number.<name>_knob_position` | where the knob stands, 0-100 %; settable; exists while the knob is on |

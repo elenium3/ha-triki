@@ -36,6 +36,8 @@ _BY_OPTION = {
     "rotate_ccw": "knob",
     "tilt_right": "tilt",
     "tilt_left": "tilt",
+    "tilt_forward": "tilt_forward",
+    "tilt_back": "tilt_forward",
     "shake": "shake",
     "tap": "motion_gestures",
     "throw": "motion_gestures",

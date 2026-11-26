@@ -41,6 +41,7 @@ from .const import (
     CONF_SHAKE,
     CONF_SLEEP_TIMEOUT,
     CONF_TILT,
+    CONF_TILT_FORWARD,
     CONF_WAKE_AS_PRESS,
     DEFAULT_HAND_KNOB,
     DEFAULT_IDLE_TIMEOUT,
@@ -53,6 +54,7 @@ from .const import (
     DEFAULT_SHAKE,
     DEFAULT_SLEEP_TIMEOUT,
     DEFAULT_TILT,
+    DEFAULT_TILT_FORWARD,
     DEFAULT_WAKE_AS_PRESS,
     DOMAIN,
 )
@@ -67,6 +69,7 @@ SETUP_GESTURES = (
     CONF_HAND_KNOB,
     CONF_MULTI_PRESS,
     CONF_TILT,
+    CONF_TILT_FORWARD,
     CONF_SHAKE,
     CONF_MOTION_GESTURES,
 )
@@ -281,6 +284,9 @@ class TrikiOptionsFlow(OptionsFlowWithReload):
                 ): selector.BooleanSelector(),
                 vol.Required(
                     CONF_TILT, default=o.get(CONF_TILT, DEFAULT_TILT)
+                ): selector.BooleanSelector(),
+                vol.Required(
+                    CONF_TILT_FORWARD, default=o.get(CONF_TILT_FORWARD, DEFAULT_TILT_FORWARD)
                 ): selector.BooleanSelector(),
                 vol.Required(
                     CONF_SHAKE, default=o.get(CONF_SHAKE, DEFAULT_SHAKE)

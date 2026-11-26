@@ -110,7 +110,7 @@ nothing changes without that press. It suggests only clear cases:
 | Both turns gave steps the other way round while the hand turned the asked way | switch *Invert knob direction* |
 | More than 30 % of the frames lost at more than 26 Hz | sensor rate 26 Hz |
 | The double press came as two presses | a multi-press window that fits the measured gap (up to 0.8 s) |
-| Shake, *Tilt in the hand* or *Knob in the hand* fired by itself twice or more | turn that gesture off |
+| Shake, *Tilt in the hand*, *Tilt forward and back* or *Knob in the hand* fired by itself twice or more | turn that gesture off |
 
 Saving reloads the integration's entry, as saving the options form does: the
 link drops and the token reconnects (if it is asleep, on its next press).
@@ -154,7 +154,7 @@ while the button is held. `model: glb` uses Flopsstuff's textured model.
 | `triki/reset_heading` | `device_id` (optional with one token) | |
 | `triki/check` (admin) | `device_id`, `session`, `action`: `start` (or renew, every few seconds), `stop`, `sleep` (drop the link as after idling, for the sleep step) | error `busy` when another card checks this token, `not_ready` for `sleep` while not connected |
 | `triki/calibrate` (admin) | `device_id`, `step`: `flat` (lying still: levels the model, zeroes the heading), `logo` with `angle` in degrees, `clear` (forget both) | error `no_data`, `moving`, `not_flat` or `no_angle` when the step is not possible |
-| `triki/apply` (admin) | `device_id`, `options`: any of `invert_rotation`, `sample_rate`, `multi_press_window`, `shake`, `tilt` | `{applied}`; the entry reloads |
+| `triki/apply` (admin) | `device_id`, `options`: any of `invert_rotation`, `sample_rate`, `multi_press_window`, `shake`, `tilt`, `tilt_forward`, `hand_knob` | `{applied}`; the entry reloads |
 
 When the entry reloads (options saved), each subscription gets a `reload` event
 and ends; subscribe again to follow the new device object.

@@ -16,6 +16,11 @@ All notable changes to this project are documented here. The format follows
   `rotate_cw` / `rotate_ccw` with `source: hand`, and the knob position
   follows. The card's check has a step for it and reports how many spins made
   steps. The thresholds are first values, not yet tuned on recorded spins.
+- *Tilt forward and back*, off by default: hold the cap level and lean it away
+  from you or towards you for `tilt_forward` / `tilt_back`, with the same
+  rules as the side tilt. It has a step in the card's check, device triggers
+  and two fields in the *An action for each gesture* blueprint. Not yet
+  checked on hardware.
 - An *Identify* button on the cap's device page blinks its LED three times,
   to tell several caps apart. It works while the cap is connected.
 - The live card says when it is older than the integration (a page left open
