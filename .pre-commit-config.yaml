@@ -1,7 +1,7 @@
 # pip install pre-commit && pre-commit install
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.3
+    rev: v0.17.6  # keep equal to ruff in requirements_test.txt
     hooks:
       - id: ruff-check
         args: [--fix]
