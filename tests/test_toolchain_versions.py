@@ -21,3 +21,11 @@ def test_ci_lint_uses_the_pinned_ruff() -> None:
     workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
     assert "uvx ruff" not in workflow
     assert "grep '^ruff==' requirements_test.txt" in workflow
+
+
+def test_security_workflow_uses_the_pinned_zizmor() -> None:
+    """The workflow audit runs the zizmor pinned in requirements_test.txt."""
+    workflow = (ROOT / ".github" / "workflows" / "security.yml").read_text()
+    assert "uvx zizmor" not in workflow
+    assert "grep '^zizmor==' requirements_test.txt" in workflow
+    assert re.search(r"^zizmor==\S+$", (ROOT / "requirements_test.txt").read_text(), re.MULTILINE)

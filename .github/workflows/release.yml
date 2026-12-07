@@ -5,11 +5,43 @@ on:
     types: [published]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  package:
+  # The zip is what HACS installs, so a release without it cannot be installed:
+  # no zip unless the tag is on main and the suite passes on the tagged code.
+  verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The tag is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements_test.txt
+      - run: |
+          pip install $(python - <<'EOF'
+          import json, pathlib, homeassistant
+          base = pathlib.Path(homeassistant.__file__).parent / "components"
+          reqs = []
+          for component in ("bluetooth", "usb"):
+              reqs += json.load(open(base / component / "manifest.json"))["requirements"]
+          print(" ".join(reqs))
+          EOF
+          )
+      - run: pytest --cov --cov-fail-under=95
+
+  package:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # uploads the zip to the release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -10,21 +10,30 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # a new push to a pull request replaces its running checks; runs on main finish
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # Python SAST is ruff's S (bandit) rule set, run by the lint job in ci.yml.
   zizmor:
     name: zizmor (GitHub Actions audit)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-      - run: uvx zizmor --min-severity medium .github/workflows
+      # zizmor comes from the pin in requirements_test.txt, like ruff in ci.yml
+      - run: echo "ZIZMOR=$(grep '^zizmor==' requirements_test.txt)" >> "$GITHUB_ENV"
+      - run: uvx --from "$ZIZMOR" zizmor --min-severity medium .github/workflows
 
   gitleaks:
     name: Gitleaks (secret scan)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read # the action lists the PR's commits to scan only them
@@ -44,6 +53,7 @@ jobs:
     # code scanning needs GitHub Advanced Security, which is free only for public repositories
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       security-events: write
