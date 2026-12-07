@@ -34,15 +34,15 @@ async def test_the_link_path_is_habluetooths_not_the_adverts(hass: HomeAssistant
     """habluetooth may link through another scanner than the one that heard the advert."""
     client = make_client()
     client._connected_scanner = _scanner(
-        True, "D0:EF:76:33:5A:0E", "hm-ble-esp32 (D0:EF:76:33:5A:0E)"
+        True, "AA:BB:CC:11:22:33", "esp32-proxy (AA:BB:CC:11:22:33)"
     )
     with patch.object(
         device_mod.bluetooth, "async_scanner_by_source", return_value=client._connected_scanner
     ):
         assert (await _advertise(hass, setup, client)).await_count == 1
         dev = setup.runtime_data
-        assert dev.stats.last_source == "D0:EF:76:33:5A:0E"  # the advert came via "local"
-        assert dev.link_source_name == "hm-ble-esp32"
+        assert dev.stats.last_source == "AA:BB:CC:11:22:33"  # the advert came via "local"
+        assert dev.link_source_name == "esp32-proxy"
 
 
 async def test_without_a_path_record_the_advert_source_stays(hass: HomeAssistant, setup) -> None:

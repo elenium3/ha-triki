@@ -6,11 +6,11 @@ debug logging* on the same page, reproduce, *Disable* to get the file. Lines loo
 like
 
 ```
-Triki 4190656753: advert via A0:DD:6C:02:B3:16 rssi -68 age 0.2s
-Triki 4190656753: connected via esp32-proxy, streaming at 52 Hz (advert age 0.0s, link 0.1s, setup 0.2s: notify 0.1s, write 0.1s)
-Triki 4190656753: event single_press {}
-Triki 4190656753: stream now 26 Hz (idle)
-Triki 4190656753: not connecting: waiting for the token to sleep after an idle disconnect (source …)
+Triki 1234567890: advert via AA:BB:CC:44:55:66 rssi -68 age 0.2s
+Triki 1234567890: connected via esp32-proxy, streaming at 52 Hz (advert age 0.0s, link 0.1s, setup 0.2s: notify 0.1s, write 0.1s)
+Triki 1234567890: event single_press {}
+Triki 1234567890: stream now 26 Hz (idle)
+Triki 1234567890: not connecting: waiting for the token to sleep after an idle disconnect (source …)
 ```
 
 ## Not discovered

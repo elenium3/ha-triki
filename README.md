@@ -95,7 +95,7 @@ rather than press again.
 Or build one in the automation editor: *Add trigger → Device → your Triki*
 and pick the gesture. In YAML every gesture arrives on `event.<name>_action`.
 The name carries the cap's number, for example
-`event.triki_4190656753_action`: put your cap's entity in place of
+`event.triki_1234567890_action`: put your cap's entity in place of
 `event.triki_action` below.
 
 ```yaml

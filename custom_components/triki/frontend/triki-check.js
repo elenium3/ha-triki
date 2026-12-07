@@ -85,7 +85,7 @@ export function buildSteps(options = {}) {
 
 const opposite = { cap_up: "pcb_up", pcb_up: "cap_up" };
 
-// a scanner's name without the " (D0:EF:76:33:5A:0E)" HA appends: the report is shared
+// a scanner's name without the " (AA:BB:CC:11:22:33)" HA appends: the report is shared
 export const stripAddress = (name) =>
   name ? name.replace(/\s*\((?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\)\s*$/i, "") || null : null;
 
