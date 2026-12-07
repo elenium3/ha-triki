@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 import { CheckRun, stripAddress } from "../../custom_components/triki/frontend/triki-check.js";
 
-const LIVE = { connected: true, streaming: true, rate: 52, face: "cap_up", via: "hm-ble-esp32", rssi: -60 };
+const LIVE = { connected: true, streaming: true, rate: 52, face: "cap_up", via: "esp32-proxy", rssi: -60 };
 const OPTS = { knob: true, knob_step: 30, invert_rotation: false, motion_gestures: true, multi_press: true, shake: true };
 const FLAT_Q = [1, 0, 0, 0];
 
@@ -47,7 +47,7 @@ test("rest passes on a clean link and reports the figures", () => {
   const r = run.results.rest;
   assert.equal(r.status, "pass");
   assert.equal(r.values.loss_pct, 0);
-  assert.equal(r.values.via, "hm-ble-esp32");
+  assert.equal(r.values.via, "esp32-proxy");
 });
 
 test("rest fails on a lossy link", () => {
@@ -339,19 +339,19 @@ test("a gesture nobody asked for is reported as a false alarm", () => {
 });
 
 test("the receiver's address never reaches the report", () => {
-  assert.equal(stripAddress("hm-ble-esp32 (D0:EF:76:33:5A:0E)"), "hm-ble-esp32");
-  assert.equal(stripAddress("xiao-c5"), "xiao-c5");
+  assert.equal(stripAddress("esp32-proxy (AA:BB:CC:11:22:33)"), "esp32-proxy");
+  assert.equal(stripAddress("kitchen-proxy"), "kitchen-proxy");
   assert.equal(stripAddress(null), null);
   let t = 0;
   const run = new CheckRun({ options: OPTS, now: () => t });
-  run.feedStatus({ ...LIVE, via: "hm-ble-esp32 (D0:EF:76:33:5A:0E)", options: OPTS });
+  run.feedStatus({ ...LIVE, via: "esp32-proxy (AA:BB:CC:11:22:33)", options: OPTS });
   run.start();
   let frames = 0;
   for (let i = 0; i <= 310; i++) {
     run.feedMotion({ quaternion: FLAT_Q, euler: [0, 0, 0], gyro: [0, 0, 0], accel: [0, 0, -1], frames: Math.round(frames), rate: 52, ts: t / 1000 });
     t += 1000 / 30; frames += 53 / 30; run.tick();
   }
-  assert.equal(run.results.rest.values.via, "hm-ble-esp32");
+  assert.equal(run.results.rest.values.via, "esp32-proxy");
   assert.doesNotMatch(run.report(), /[0-9A-F]{2}(:[0-9A-F]{2}){5}/i);
 });
 

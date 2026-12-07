@@ -5,7 +5,7 @@ produces a JSON like this (addresses redacted; shortened, a current download has
 
 ```json
 {
-  "entry": {"title": "Triki 4190656753", "data": {"address": "**REDACTED**"}, "options": {"sample_rate": 52, "knob_step": 30}},
+  "entry": {"title": "Triki 1234567890", "data": {"address": "**REDACTED**"}, "options": {"sample_rate": 52, "knob_step": 30}},
   "options": {"rate": 52, "idle_timeout": 30, "sleep_timeout": 0, "knob_step": 30.0, "invert_rotation": false, "wake_as_press": true, "knob": true, "shake": false, "motion_gestures": false, "multi_press": true, "multi_press_window": 0.3, "capture": false},
   "device": {"connected": true, "stream_rate": 26, "firmware": "3.2.1-A", "hardware": null, "battery": 82, "battery_rest": 82, "battery_saver": false, "unresponsive": false, "sleep_timeout": 300, "rssi": -71, "led_on": false, "button": false, "pitch": 1.6, "roll": -1.6},
   "link": {"adverts": 412, "connects": 1, "connect_failures": 0, "drops": 0, "stream_refusals": 0, "notifications": 30111, "frames": 30106, "rate_switches": 3, "led_write_retries": 0, "parser_dropped_bytes": 25, "last_source": "**REDACTED**", "last_link_s": 0.11, "last_session_s": 1064.6},
@@ -72,7 +72,7 @@ The *Record raw sessions* option writes `<config>/triki_captures/<stamp>-<name>.
 one JSON object per line:
 
 ```json
-{"t": 0, "meta": {"name": "Triki 4190656753", "rate": 52, "platform": "homeassistant", "firmware": "3.2.1-A", "battery": 82}}
+{"t": 0, "meta": {"name": "Triki 1234567890", "rate": 52, "platform": "homeassistant", "firmware": "3.2.1-A", "battery": 82}}
 {"t": 1.234, "hex": "2200f1ff0300fcff0a00f6ff0a08"}
 {"t": 1.240, "event": "single_press", "data": {}}
 {"t": 40.1, "rate": 26}

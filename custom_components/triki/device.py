@@ -395,7 +395,7 @@ class TrikiDevice:
         name = getattr(scanner, "name", None)
         if not name:
             return None  # an address alone says nothing to a person, and it is private
-        # HA names scanners "hm-ble-esp32 (D0:EF:76:33:5A:0E)": keep the name only
+        # HA names scanners "esp32-proxy (AA:BB:CC:11:22:33)": keep the name only
         return re.sub(r"\s*\((?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\)\s*$", "", name) or None
 
     # ------------------------------------------------------------ guided check
