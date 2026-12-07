@@ -79,7 +79,7 @@ Jeśli naciśnięcie nic nie robi, spójrz na kartę albo na czujnik *Gotowość
 Automatyzację zbudujesz też w edytorze: wybierz *Dodaj wyzwalacz → Urządzenie →
 Twój Triki*, a potem gest. W YAML-u każdy gest trafia do encji
 `event.<nazwa>_action`. Nazwa zawiera numer kapsla, na przykład
-`event.triki_4190656753_action`: wpisz encję swojego kapsla zamiast
+`event.triki_1234567890_action`: wpisz encję swojego kapsla zamiast
 `event.triki_action` w przykładzie poniżej.
 
 ```yaml

@@ -67,8 +67,8 @@ Both ignore the event entity coming back from unavailable after a restart.
 The source is in [`blueprints/automation/triki`](../blueprints/automation/triki).
 
 The examples below use `event.triki_action`. A real cap's entities carry its
-number, for example `event.triki_4190656753_action`,
-`sensor.triki_4190656753_face_up` and `switch.triki_4190656753_led`: put your
+number, for example `event.triki_1234567890_action`,
+`sensor.triki_1234567890_face_up` and `switch.triki_1234567890_led`: put your
 own in. An example with a wrong entity id saves without an error and never
 runs.
 

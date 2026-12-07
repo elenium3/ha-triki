@@ -146,13 +146,13 @@ async def test_status_tells_the_card_what_to_expect(
 async def test_link_source_name_drops_the_address(hass: HomeAssistant, setup) -> None:
     dev = setup.runtime_data
     await connect(hass, setup)
-    dev.stats.last_source = "D0:EF:76:33:5A:0E"
+    dev.stats.last_source = "AA:BB:CC:11:22:33"
 
     class Scanner:
-        name = "hm-ble-esp32 (D0:EF:76:33:5A:0E)"
+        name = "esp32-proxy (AA:BB:CC:11:22:33)"
 
     with patch.object(device_mod.bluetooth, "async_scanner_by_source", return_value=Scanner()):
-        assert dev.link_source_name == "hm-ble-esp32"
+        assert dev.link_source_name == "esp32-proxy"
     with patch.object(device_mod.bluetooth, "async_scanner_by_source", return_value=None):
         assert dev.link_source_name is None  # never the bare address
 
