@@ -47,9 +47,10 @@ a scene. It sleeps when left alone and wakes on a press.
 
 ## Install
 
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=elenium3&repository=ha-triki&category=integration)
+[![Open in the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=elenium3&repository=ha-triki&category=integration)
 
-1. Find *Żabka Triki* in [HACS](https://www.hacs.xyz/docs/use/), download it and
+1. Find *Żabka Triki* in Settings → [Marketplace](https://www.home-assistant.io/integrations/marketplace/), or in
+   [HACS](https://www.hacs.xyz/docs/use/) on Home Assistant 2026.10 and older. Download it and
    [restart Home Assistant](https://www.home-assistant.io/docs/configuration/#reloading-changes).
 2. Press the cap. It appears under *Discovered* in
    [Settings → Devices & services](https://my.home-assistant.io/redirect/integrations/): confirm
@@ -65,7 +66,7 @@ next to the desk connects in under a second; a Raspberry Pi across the room
 may not. Nothing else matters as much:
 [Bluetooth proxy for beginners](docs/bluetooth-proxy.md).
 
-Manual install, without HACS: [Installation](docs/installation.md).
+Manual install: [Installation](docs/installation.md).
 
 ## What it can do
 
