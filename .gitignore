@@ -10,3 +10,5 @@ SESSION_NOTES.md
 .ruff_cache/
 .claude/
 site/_site/
+# written by the tests: Home Assistant copies its default blueprints there
+tests/testing_config/

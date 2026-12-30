@@ -3,15 +3,15 @@
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import (
-    MockConfigEntry,
-    async_capture_events,
-    mock_restore_cache_with_extra_data,
-)
 
 from custom_components.triki.const import BUS_EVENT, DOMAIN
 
 from .conftest import ADDRESS, NAME
+from .ha_testing import (
+    MockConfigEntry,
+    async_capture_events,
+    mock_restore_cache_with_extra_data,
+)
 
 POSITION = "number.triki_0000_knob_position"
 

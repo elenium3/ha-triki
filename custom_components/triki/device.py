@@ -84,9 +84,7 @@ _LOGGER = logging.getLogger(__name__)
 
 # "leave this field alone" for the device registry. Home Assistant 2026.12
 # renames the sentinel and warns about the old name; older cores have only that.
-Undefined: Any = getattr(ha_typing, "Undefined", None)
-if Undefined is None:
-    Undefined = ha_typing.UNDEFINED
+Undefined: Any = ha_typing.Undefined if hasattr(ha_typing, "Undefined") else ha_typing.UNDEFINED
 
 # An advertisement older than this is a replay from the cache, not a wake-up.
 _FRESH_ADV_S = 10.0

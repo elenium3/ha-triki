@@ -7,15 +7,15 @@ from unittest.mock import patch
 
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import (
-    async_capture_events,
-    async_fire_time_changed,
-)
 
 from custom_components.triki import device as device_mod
 from custom_components.triki.const import BUS_EVENT, IDLE_RATE
 
 from .conftest import EVENT, connect
+from .ha_testing import (
+    async_capture_events,
+    async_fire_time_changed,
+)
 from .helpers import frame
 
 SESSION = "card-session-1"

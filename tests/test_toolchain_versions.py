@@ -29,3 +29,14 @@ def test_security_workflow_uses_the_pinned_zizmor() -> None:
     assert "uvx zizmor" not in workflow
     assert "grep '^zizmor==' requirements_test.txt" in workflow
     assert re.search(r"^zizmor==\S+$", (ROOT / "requirements_test.txt").read_text(), re.MULTILINE)
+
+
+def test_helpers_come_through_ha_testing() -> None:
+    """Only tests/ha_testing.py names a test package: the two cores have different ones."""
+    direct = re.compile(r"^\s*(?:from|import) pytest_homeassistant", re.MULTILINE)
+    offenders = [
+        path.name
+        for path in (ROOT / "tests").glob("*.py")
+        if path.name != "ha_testing.py" and direct.search(path.read_text())
+    ]
+    assert offenders == []
