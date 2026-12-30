@@ -88,10 +88,10 @@ jobs:
         include:
           - name: min
             python: "3.13"  # the last Python of the 2025.x cores
-            # aiodns pinned by the 2025.8 constraints breaks with pycares 5 (the
-            # value is word-split by the shell, not re-parsed: no quotes needed)
             # the predecessor of pytest-homeassistant, which starts at 2026.11;
             # this release pins homeassistant==2025.8.3
+            # aiodns pinned by the 2025.8 constraints breaks with pycares 5 (the
+            # value is word-split by the shell, not re-parsed: no quotes needed)
             install: pytest-homeassistant-custom-component==0.13.272 pytest-cov pycares<5
           - name: latest
             python: "3.14"  # on 3.13 pip would quietly resolve to the last 2026.2 toolchain

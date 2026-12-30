@@ -1,7 +1,10 @@
 """The ruff version is set once, in requirements_test.txt."""
 
 import re
+from datetime import UTC, datetime
 from pathlib import Path
+
+from scripts.check_core_is_current import overdue
 
 ROOT = Path(__file__).parent.parent
 
@@ -40,3 +43,21 @@ def test_helpers_come_through_ha_testing() -> None:
         if path.name != "ha_testing.py" and direct.search(path.read_text())
     ]
     assert offenders == []
+
+
+def test_an_old_core_is_reported_after_the_grace_period() -> None:
+    """A monthly release counts once it is two weeks old; patches and betas never do."""
+    releases = {
+        version: [{"upload_time_iso_8601": f"{day}T12:00:00.000000Z"}]
+        for version, day in {
+            "2026.10.4": "2026-10-24",
+            "2026.11.0b0": "2026-10-28",
+            "2026.11.0": "2026-11-04",
+            "2026.11.1": "2026-11-08",
+        }.items()
+    }
+    early, late = datetime(2026, 11, 10, tzinfo=UTC), datetime(2026, 11, 25, tzinfo=UTC)
+    assert overdue("2026.10.4", releases, early) is None
+    assert overdue("2026.10.4", releases, late) == "2026.11.0"
+    assert overdue("2026.11.0", releases, late) is None
+    assert overdue("2026.10.4", {"2026.11.0": []}, late) is None  # a release without files

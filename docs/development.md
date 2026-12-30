@@ -108,7 +108,8 @@ CI also runs the suite on the oldest supported core and on the newest release.
 The oldest one has only the predecessor of `pytest-homeassistant`, so tests
 import Home Assistant's helpers from `tests/ha_testing.py`, which picks the
 package that is installed. The job for the newest release fails when the test
-package lags a monthly release behind (`scripts/check_core_is_current.py`).
+package has not followed a monthly release within 14 days
+(`scripts/check_core_is_current.py`).
 
 ## Releasing
 
