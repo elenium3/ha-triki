@@ -143,7 +143,7 @@ button? Switch the rest off in the card's settings. [Live 3D card](docs/live-car
 | `event.<name>_action` | `wake`, `single_press`, `multi_press` (`press_count`), `long_press_start`, `long_press_end`, `rotate_cw` / `rotate_ccw` (`steps`, `degrees`, `speed`, `position`), `tilt_left` / `tilt_right` / `tilt_forward` / `tilt_back` (`repeat`), `shake`, `tap`, `throw`, `flip` |
 | `binary_sensor.<name>_button` | live button state, off while asleep |
 | `binary_sensor.<name>_connected` | diagnostic |
-| `number.<name>_knob_position` | where the knob stands, 0-100 %; settable; exists while the knob is on |
+| `number.<name>_knob_position` | where the knob stands, 0-100 %; settable; exists while either knob (table or hand) is on |
 | `switch.<name>_led` | the green LED, on and off buttons: the cap can't report it; changeable only while connected |
 | `button.<name>_identify` | blinks the LED three times to show which cap this is; works only while the cap is connected |
 | `sensor.<name>_battery` | measured while idle, at most every 30 min |

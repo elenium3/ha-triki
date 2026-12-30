@@ -28,20 +28,20 @@ TRIGGER_SCHEMA = DEVICE_TRIGGER_BASE_SCHEMA.extend({vol.Required(CONF_TYPE): vol
 # a trigger that is one count of the multi_press event
 _PRESS_COUNT = {"double_press": 2, "triple_press": 3}
 
-# gestures offered only while their option is on; the rest are always there
-_BY_OPTION = {
-    "double_press": "multi_press",
-    "triple_press": "multi_press",
-    "rotate_cw": "knob",
-    "rotate_ccw": "knob",
-    "tilt_right": "tilt",
-    "tilt_left": "tilt",
-    "tilt_forward": "tilt_forward",
-    "tilt_back": "tilt_forward",
-    "shake": "shake",
-    "tap": "motion_gestures",
-    "throw": "motion_gestures",
-    "flip": "motion_gestures",
+# gestures offered only while an option that sends them is on; the rest are always there
+_BY_OPTION: dict[str, tuple[str, ...]] = {
+    "double_press": ("multi_press",),
+    "triple_press": ("multi_press",),
+    "rotate_cw": ("knob", "hand_knob"),
+    "rotate_ccw": ("knob", "hand_knob"),
+    "tilt_right": ("tilt",),
+    "tilt_left": ("tilt",),
+    "tilt_forward": ("tilt_forward",),
+    "tilt_back": ("tilt_forward",),
+    "shake": ("shake",),
+    "tap": ("motion_gestures",),
+    "throw": ("motion_gestures",),
+    "flip": ("motion_gestures",),
 }
 
 
@@ -67,7 +67,7 @@ async def async_get_triggers(hass: HomeAssistant, device_id: str) -> list[dict[s
     return [
         {CONF_PLATFORM: "device", CONF_DOMAIN: DOMAIN, CONF_DEVICE_ID: device_id, CONF_TYPE: kind}
         for kind in TRIGGER_TYPES
-        if kind not in _BY_OPTION or getattr(opts, _BY_OPTION[kind])
+        if kind not in _BY_OPTION or any(getattr(opts, o) for o in _BY_OPTION[kind])
     ]
 
 

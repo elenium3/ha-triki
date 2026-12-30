@@ -46,6 +46,12 @@ async def test_the_list_follows_the_options(hass: HomeAssistant, setup) -> None:
     triggers = await async_get_device_automations(hass, DeviceAutomationType.TRIGGER, dev.device_id)
     assert {"tilt_forward", "tilt_back"} <= _types(triggers)
 
+    # the knob in the hand sends the knob's events: either option offers them
+    hass.config_entries.async_update_entry(setup, options={"hand_knob": True})
+    await hass.async_block_till_done()
+    triggers = await async_get_device_automations(hass, DeviceAutomationType.TRIGGER, dev.device_id)
+    assert {"rotate_cw", "rotate_ccw"} <= _types(triggers)
+
 
 async def test_a_trigger_fires_on_its_gesture_only(hass: HomeAssistant, setup) -> None:
     calls = async_mock_service(hass, "test", "pressed")

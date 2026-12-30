@@ -2,6 +2,8 @@
 
 import math
 
+import pytest
+
 from custom_components.triki.gestures import (
     HAND_DEADBAND_DPS,
     KNOB_EVENTS,
@@ -24,8 +26,10 @@ class Hand:
     """Feeds a detector the frames of a token whose own axis lies level (edge-on),
     spun about that axis: gravity goes round in the sensor's x-y plane."""
 
-    def __init__(self, **kw):
+    def __init__(self, off_level=0.0, **kw):
         kw.setdefault("hand_knob", True)
+        self.level = math.cos(math.radians(off_level))  # the axis this far off level
+        self.az = math.sin(math.radians(off_level))
         self.d = GestureDetector(RATE, knob_step_deg=30, startup_discard=0, **kw)
         self.angle = 0.0
         self.hold(0.6)  # edge-on and still long enough to count as lifted
@@ -38,7 +42,15 @@ class Hand:
             kw.setdefault("button", False)
             out.extend(
                 self.d.update(
-                    Sample.from_frame(frame(gz=gz, ax=math.cos(r), ay=-math.sin(r), az=0.0, **kw))
+                    Sample.from_frame(
+                        frame(
+                            gz=gz,
+                            ax=self.level * math.cos(r),
+                            ay=-self.level * math.sin(r),
+                            az=self.az,
+                            **kw,
+                        )
+                    )
                 )
             )
         return out
@@ -76,6 +88,32 @@ def test_the_other_way_is_the_other_event():
 def test_invert_rotation_swaps_it_as_for_the_table_knob():
     ev = Hand(invert_rotation=True).spin(95)
     assert set(turns(ev)) == {("rotate_cw", "hand")}
+
+
+@pytest.mark.parametrize("off_level", [-30, -20, 20, 30])
+@pytest.mark.parametrize("dps", [300, 500, 900])
+def test_a_brisk_spin_with_the_axis_off_level_keeps_its_steps(off_level, dps):
+    """No hand holds the cap exactly on edge. Its up direction then goes round in
+    the sensor's x-y plane faster than the gravity estimate follows; the estimate
+    leaned onto the cap's axis, the cap read as lying flat and the steps stopped."""
+    ev = Hand(off_level=off_level).spin(1085, dps)
+    assert set(turns(ev)) == {("rotate_ccw", "hand")}
+    assert degrees(ev, "rotate_ccw") >= 1050
+
+
+def test_the_last_step_survives_the_tremble_after_the_spin():
+    h = Hand()
+    ev = h._feed(round(125 / 500 * RATE), gz=500.0)  # stops dead just after a step
+    for i in range(secs(KNOB_HOLD_S + 0.2)):  # then the hand trembles
+        ev += h._feed(1, gx=40.0 * (-1) ** i)
+    assert degrees(ev, "rotate_ccw") == 120
+
+
+def test_handling_right_after_a_turn_still_drops_its_held_steps():
+    h = Hand()
+    ev = h._feed(round(125 / 500 * RATE), gz=500.0)
+    ev += h._feed(secs(0.4), gx=400.0) + h.hold(0.6)
+    assert degrees(ev, "rotate_ccw") < 120
 
 
 def test_off_by_default():

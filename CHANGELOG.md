@@ -16,6 +16,7 @@ All notable changes to this project are documented here. The format follows
   `rotate_cw` / `rotate_ccw` with `source: hand`, and the knob position
   follows. The card's check has a step for it and reports how many spins made
   steps. The thresholds are first values, not yet tuned on recorded spins.
+  *Knob position* and the knob's device triggers are there with either knob.
 - *Tilt forward and back*, off by default: hold the cap level and lean it away
   from you or towards you for `tilt_forward` / `tilt_back`, with the same
   rules as the side tilt. It has a step in the card's check, device triggers

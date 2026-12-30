@@ -171,6 +171,7 @@ KNOB_MAX_DT_S = 0.25
 # First values, not yet tuned on a recording: a hand trembles at 30-110 deg/s
 # over all axes, a spin with the thumb is one clean turn about z.
 HAND_DEADBAND_DPS = 40.0
+HAND_TREMBLE_DPS = 110.0  # an impure window that turns less is no handling
 HAND_PURITY = 0.8  # share of the gyro energy about the token's own axis
 HAND_PURITY_WINDOW_S = 0.3
 HAND_ACCEL_TOL_G = 0.5  # held, not swung
@@ -378,6 +379,7 @@ class GestureDetector:
         self._hand_speed_t = 0.0
         self._hand_held: list[tuple[float, Event]] = []
         self._hand_win: deque[tuple[float, float, float]] = deque()
+        self._axis_z: float | None = None  # how far the token's axis leans from level
         # tilt in the hand: armed again only after a return to level
         self._lean_side = _Lean("tilt_right", "tilt_left")
         self._lean_fb = _Lean("tilt_forward", "tilt_back")
@@ -634,14 +636,25 @@ class GestureDetector:
         # hardly turning at all: noise says nothing about handling, as for the knob
         quiet = total < len(win) * KNOB_DEADBAND_DPS * KNOB_DEADBAND_DPS
         pure = quiet or sum(x[2] for x in win) / total >= HAND_PURITY
+        # the hand's own tremble after a spin is not pure either, and is no handling
+        handled = not pure and total > len(win) * HAND_TREMBLE_DPS * HAND_TREMBLE_DPS
+        # The lean of the token's own axis: a spin about it leaves z alone. The gravity
+        # vector does not do here: in a fast spin its x and y go round quicker than
+        # its low-pass follows and cancel out, and what is left points along z as if
+        # the token lay flat (held 20 degrees off its edge, a spin lost half its steps).
+        # Not divided by |a|: the pull of a fast spin on the off-centre sensor lies in
+        # x-y and would make a token flat on the table read as leaned.
+        if abs(a - 1.0) <= HAND_ACCEL_TOL_G:
+            z = self._axis_z
+            self._axis_z = s.az if z is None else z + GRAVITY_ALPHA * (s.az - z)
         # Edge-on only. "Lifted" is not enough: a fast spin on the table tips the
         # token for a moment and marks it lifted while it lies flat (the spin of
         # the 2026-10-29 session made 166 steps here, with the direction of the
         # PCB side instead of the one seen from above).
-        # Lifted too: edge-on was seen in calm frames, not only in a gravity
-        # estimate that a violent motion pushed over.
+        # Lifted too: edge-on was seen in calm frames, not only in an estimate that
+        # a violent motion pushed over.
         in_hand = (
-            self._knob_lifted and self.gravity is not None and abs(self.gravity[2]) < KNOB_LEVEL_COS
+            self._knob_lifted and self._axis_z is not None and abs(self._axis_z) < KNOB_LEVEL_COS
         )
         if disturbed:
             # a shake, a jolt or free fall: whatever turned was not a spin
@@ -662,7 +675,7 @@ class GestureDetector:
         if not pure or abs(rate) < HAND_DEADBAND_DPS:
             self._hand_run = 0
             self._hand_pending = 0.0
-            if not pure:
+            if handled:
                 self._hand_held.clear()  # handled, not spun: steps still held go
             if self.t - self._hand_idle_since > HAND_RESET_S:
                 self._hand_acc = 0.0
