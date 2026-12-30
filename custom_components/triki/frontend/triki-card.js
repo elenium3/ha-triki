@@ -887,8 +887,17 @@ class TrikiCard extends HTMLElement {
           console.error("triki-card: message dropped", err);
         }
       };
-      const results = await Promise.allSettled(ids.map((id) => this._hass.connection.subscribeMessage(
-        (msg) => deliver(id, msg), { type: "triki/subscribe", device_id: id }, { resubscribe: false })));
+      // A subscription dies with its socket. Up to Home Assistant 2026.10 the socket
+      // library numbers its commands from the start again after a reconnect, so an
+      // unsubscribe sent then would end whatever subscription of the page got the
+      // old number: it is sent only on the socket that carried the subscription.
+      const conn = this._hass.connection;
+      const onItsSocket = (unsub) => {
+        const socket = conn.socket;
+        return async () => { if (conn.socket === socket) await unsub(); };
+      };
+      const results = await Promise.allSettled(ids.map((id) => conn.subscribeMessage(
+        (msg) => deliver(id, msg), { type: "triki/subscribe", device_id: id }, { resubscribe: false }).then(onItsSocket)));
       unsubs = results.filter((r) => r.status === "fulfilled").map((r) => r.value);
       if (stale()) { drop(); return; }
       const failed = results.find((r) => r.status === "rejected");

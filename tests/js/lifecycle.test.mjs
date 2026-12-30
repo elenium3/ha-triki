@@ -47,6 +47,7 @@ function makeHass({ devices = () => [{ device_id: "a", name: "A" }], subscribe =
   const log = { devices: 0, subscribe: [], unsub: [], opts: [] };
   const listeners = new Map(); // the socket's own events: "ready" after every (re)connect
   const connection = {
+    socket: {},
     async sendMessagePromise(m) {
       if (m.type === "triki/devices") { log.devices++; return devices(log.devices); }
       return null;
@@ -60,7 +61,7 @@ function makeHass({ devices = () => [{ device_id: "a", name: "A" }], subscribe =
     addEventListener(type, cb) { listeners.set(type, [...(listeners.get(type) || []), cb]); },
     removeEventListener(type, cb) { listeners.set(type, (listeners.get(type) || []).filter((x) => x !== cb)); },
   };
-  const fire = (type) => { for (const cb of listeners.get(type) || []) cb(); };
+  const fire = (type) => { if (type === "ready") connection.socket = {}; for (const cb of listeners.get(type) || []) cb(); };
   const listening = (type) => (listeners.get(type) || []).length;
   return { log, fire, listening, hass: () => ({ connection, language: "en", user: { is_admin: true }, entities: {} }) };
 }
@@ -258,12 +259,30 @@ test("after Home Assistant restarts the card subscribes again by itself", async 
   c.hass = hass(); await flush();
   assert.deepEqual(log.opts, [{ resubscribe: false }], "the library must not resubscribe as well");
   fire("ready"); // the socket is back, the integration is not loaded yet
-  assert.deepEqual(log.unsub, ["a"], "the dead subscription is dropped");
+  // The socket library up to 9.7 (Home Assistant before 2026.11) numbers commands
+  // from the start again after a reconnect: an unsubscribe with the old number
+  // ends whatever subscription of the page got that number since.
+  assert.deepEqual(log.unsub, [], "a subscription that died with its socket is not unsubscribed");
   mock.timers.tick(2000); await flush();
   assert.equal(log.subscribe.length, 1, "refused while Home Assistant is starting");
   mock.timers.tick(4000); await flush();
   assert.equal(log.subscribe.length, 2);
   assert.ok(c._unsub, "subscribed again once the integration is up");
+});
+
+test("a subscribe in flight during a reconnect leaves no second subscription", async () => {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const { log, fire, hass } = makeHass({ subscribe: (_id, n) => (n === 1 ? gate : Promise.resolve()) });
+  const c = card();
+  c.hass = hass(); await flush(); // in flight
+  fire("ready");
+  mock.timers.tick(2000); await flush();
+  assert.ok(c._unsub, "subscribed on the new socket");
+  c._conn = false; c.disconnectedCallback();
+  assert.deepEqual(log.unsub, ["a"], "the live one is dropped as before");
+  release(); await flush();
+  assert.deepEqual(log.unsub, ["a", "a"], "an answer that came on the new socket after all is dropped too");
 });
 
 test("the socket coming back does not disturb a card that is waiting to retry", async () => {
