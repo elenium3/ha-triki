@@ -50,7 +50,7 @@ a scene. It sleeps when left alone and wakes on a press.
 [![Open in the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=elenium3&repository=ha-triki&category=integration)
 
 1. Find *Żabka Triki* in Settings → [Marketplace](https://www.home-assistant.io/integrations/marketplace/), or in
-   [HACS](https://www.hacs.xyz/docs/use/) on Home Assistant 2026.10 and older. Download it and
+   [HACS](https://www.hacs.xyz/docs/use/) on Home Assistant 2026.10 and older. Install it and
    [restart Home Assistant](https://www.home-assistant.io/docs/configuration/#reloading-changes).
 2. Press the cap. It appears under *Discovered* in
    [Settings → Devices & services](https://my.home-assistant.io/redirect/integrations/): confirm
@@ -161,7 +161,7 @@ and `type`.
 | Page | |
 |---|---|
 | [The token](docs/hardware.md) | what it is, inside, board and schematic, battery, behaviour, related projects |
-| [Installation](docs/installation.md) | HACS, manual, adding the token, first check |
+| [Installation](docs/installation.md) | Marketplace or HACS, manual, adding the token, first check |
 | [Configuration](docs/configuration.md) | every option, idle and sleep behaviour |
 | [Events and automations](docs/events-and-automations.md) | event reference, gesture status, worked examples |
 | [Live 3D card](docs/live-card.md) | the 3D card, orientation, websocket API |

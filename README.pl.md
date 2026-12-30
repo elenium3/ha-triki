@@ -32,7 +32,7 @@ potrząśnięcie uruchamia scenę. Odłożony zasypia, a naciśnięcie go budzi.
 [![Otwórz w Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=elenium3&repository=ha-triki&category=integration)
 
 1. Znajdź *Żabka Triki* na stronie Ustawienia → [Marketplace](https://www.home-assistant.io/integrations/marketplace/),
-   a w Home Assistant 2026.10 i starszych w [HACS](https://www.hacs.xyz/docs/use/). Pobierz
+   a w Home Assistant 2026.10 i starszych w [HACS](https://www.hacs.xyz/docs/use/). Zainstaluj
    integrację i uruchom ponownie Home Assistanta.
 2. Naciśnij kapsel. Pojawi się w sekcji *Wykryte* na stronie
    [Ustawienia → Urządzenia oraz usługi](https://my.home-assistant.io/redirect/integrations/):

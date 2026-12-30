@@ -109,7 +109,8 @@ next to the events that were recorded live.
 1. Update `CHANGELOG.md`: move *Unreleased* into a new version section.
 2. Tag `vX.Y.Z` and publish a GitHub release with that section as the notes
    (`gh release create vX.Y.Z --notes-file …`). The release workflow stamps the
-   version into `manifest.json` and attaches `triki.zip` for HACS.
+   version into `manifest.json` and attaches `triki.zip`, which the Marketplace and HACS
+   install.
 
 ## The reference page
 

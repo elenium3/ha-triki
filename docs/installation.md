@@ -27,13 +27,14 @@ itself cannot be installed there. On 2026.10 and older,
    Or use this button:
 
    [![Open in the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=elenium3&repository=ha-triki&category=integration)
-3. Download it and
+3. Install it (*Download* in HACS) and
    [restart Home Assistant](https://www.home-assistant.io/docs/configuration/#reloading-changes).
 
-If HACS does not find it (its catalog has not refreshed yet), add
-`https://github.com/elenium3/ha-triki` as a
-[custom repository](https://www.hacs.xyz/docs/faq/custom_repositories/) of type
-*Integration*.
+If it does not show up in the search (the catalog has not refreshed yet), add
+`https://github.com/elenium3/ha-triki` as a custom repository of type
+*Integration*, in the
+[Marketplace](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
+or in [HACS](https://www.hacs.xyz/docs/faq/custom_repositories/).
 
 Another integration,
 [triki_unofficial](https://github.com/orionas97/triki_unofficial), uses the
