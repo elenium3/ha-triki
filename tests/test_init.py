@@ -14,11 +14,6 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
-from pytest_homeassistant_custom_component.common import (
-    MockConfigEntry,
-    async_capture_events,
-    mock_restore_cache,
-)
 
 from custom_components.triki.const import (
     BUS_EVENT,
@@ -47,6 +42,11 @@ from .conftest import (
     NAME,
     connect,
     service_info,
+)
+from .ha_testing import (
+    MockConfigEntry,
+    async_capture_events,
+    mock_restore_cache,
 )
 from .helpers import frame
 

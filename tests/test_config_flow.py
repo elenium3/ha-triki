@@ -5,12 +5,12 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.triki.const import CONF_IDLE_TIMEOUT, CONF_RATE, DOMAIN
 from custom_components.triki.protocol import DEFAULT_RATE
 
 from .conftest import ADDRESS, NAME, service_info
+from .ha_testing import MockConfigEntry
 
 SETUP = "custom_components.triki.async_setup_entry"
 SCANNERS = "custom_components.triki.config_flow.async_scanner_count"

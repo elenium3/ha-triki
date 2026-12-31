@@ -62,7 +62,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.14"  # the pinned toolchain is Home Assistant 2026.10
+          python-version: "3.14"  # the pinned toolchain is Home Assistant 2026.12
       - run: pip install -r requirements_test.txt
       # the bluetooth component imports usb; install both components' pinned
       # requirements from the installed Home Assistant's manifests
@@ -88,12 +88,14 @@ jobs:
         include:
           - name: min
             python: "3.13"  # the last Python of the 2025.x cores
+            # the predecessor of pytest-homeassistant, which starts at 2026.11;
+            # this release pins homeassistant==2025.8.3
             # aiodns pinned by the 2025.8 constraints breaks with pycares 5 (the
             # value is word-split by the shell, not re-parsed: no quotes needed)
-            install: homeassistant==2025.8.3 pytest-homeassistant-custom-component pycares<5
+            install: pytest-homeassistant-custom-component==0.13.272 pytest-cov pycares<5
           - name: latest
             python: "3.14"  # on 3.13 pip would quietly resolve to the last 2026.2 toolchain
-            install: pytest-homeassistant-custom-component
+            install: pytest-homeassistant[bluetooth] pytest-cov
     name: compat (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -118,4 +120,8 @@ jobs:
           EOF
           )
       - run: python -c "import homeassistant.const as c; print('Home Assistant', c.__version__)"
+      # the test package pins the core: if it stops getting releases, this job
+      # would keep testing an old core and stay green
+      - if: matrix.name == 'latest'
+        run: python scripts/check_core_is_current.py
       - run: pytest -p no:cacheprovider --no-cov

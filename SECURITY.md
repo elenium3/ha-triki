@@ -33,7 +33,7 @@ vulnerabilities.
 
 The integration itself has no requirements beyond Home Assistant. The packages
 the tests pull in (aiohttp and friends) are pinned by
-`pytest-homeassistant-custom-component` to whatever the matching Home Assistant
+`pytest-homeassistant` to whatever the matching Home Assistant
 release ships; findings there belong to Home Assistant core, not to this
 repository.
 

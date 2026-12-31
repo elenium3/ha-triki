@@ -1,6 +1,6 @@
-# Test and lint toolchain. pytest-homeassistant-custom-component pins the Home
-# Assistant version the tests run against; bleak comes with it.
-pytest-homeassistant-custom-component==0.13.375
+# Test and lint toolchain. pytest-homeassistant pins the Home Assistant version
+# the tests run against.
+pytest-homeassistant[bluetooth]==2026.12.4
 pytest-cov==7.1.0
 mypy==2.4.1
 ruff==0.17.6

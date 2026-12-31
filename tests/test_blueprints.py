@@ -9,7 +9,8 @@ import shutil
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import async_mock_service
+
+from .ha_testing import async_mock_service
 
 SRC = pathlib.Path(__file__).parent.parent / "blueprints" / "automation" / "triki"
 EVENT = "event.triki_action"

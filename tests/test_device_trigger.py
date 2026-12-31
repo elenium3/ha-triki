@@ -6,12 +6,13 @@ from homeassistant.components import automation
 from homeassistant.components.device_automation import DeviceAutomationType
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import (
+
+from custom_components.triki.const import BUS_EVENT, DOMAIN
+
+from .ha_testing import (
     async_get_device_automations,
     async_mock_service,
 )
-
-from custom_components.triki.const import BUS_EVENT, DOMAIN
 
 
 def _types(triggers) -> set[str]:
