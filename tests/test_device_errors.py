@@ -13,7 +13,6 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
-from pytest_homeassistant_custom_component.common import async_capture_events
 
 from custom_components.triki import device as device_mod
 from custom_components.triki.const import BUS_EVENT, IDLE_RATE
@@ -37,6 +36,7 @@ from .conftest import (
     service_info,
     settle,
 )
+from .ha_testing import async_capture_events
 from .helpers import frame
 
 
@@ -821,11 +821,11 @@ async def test_every_advertisement_callback_replaces_the_poll(
     """HA 2026.10+: every advertisement is delivered, so there is no 1 s poll."""
     from homeassistant.components import bluetooth
     from homeassistant.const import CONF_ADDRESS
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
 
     from custom_components.triki.const import DOMAIN
 
     from .conftest import ADDRESS, NAME
+    from .ha_testing import MockConfigEntry
 
     unsub = MagicMock()
     register = MagicMock(return_value=unsub)
@@ -861,11 +861,11 @@ async def test_old_core_keeps_the_poll(hass: HomeAssistant, mock_bluetooth) -> N
     """Before HA 2026.10 only changed advertisements arrive: the 1 s poll stays."""
     from homeassistant.components import bluetooth
     from homeassistant.const import CONF_ADDRESS
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
 
     from custom_components.triki.const import DOMAIN
 
     from .conftest import ADDRESS, NAME
+    from .ha_testing import MockConfigEntry
 
     entry = MockConfigEntry(
         domain=DOMAIN, unique_id=ADDRESS, title=NAME, data={CONF_ADDRESS: ADDRESS}
@@ -920,11 +920,11 @@ async def test_sleep_gate_clears_on_the_first_advert_after_the_gap(
     advert after the token's silence must be taken as the wake-up and connect."""
     from homeassistant.components import bluetooth
     from homeassistant.const import CONF_ADDRESS
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
 
     from custom_components.triki.const import DOMAIN
 
     from .conftest import ADDRESS, NAME
+    from .ha_testing import MockConfigEntry
 
     entry = MockConfigEntry(
         domain=DOMAIN, unique_id=ADDRESS, title=NAME, data={CONF_ADDRESS: ADDRESS}
@@ -976,8 +976,6 @@ async def test_an_open_check_skips_the_sleep_gate(hass: HomeAssistant, setup) ->
 
 
 def test_options_from_a_hand_edited_store_are_sanitised() -> None:
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
-
     from custom_components.triki.const import (
         CONF_KNOB_STEP,
         CONF_MULTI_PRESS_WINDOW,
@@ -987,6 +985,8 @@ def test_options_from_a_hand_edited_store_are_sanitised() -> None:
     )
     from custom_components.triki.models import TrikiOptions
     from custom_components.triki.protocol import DEFAULT_RATE
+
+    from .ha_testing import MockConfigEntry
 
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -1030,14 +1030,14 @@ async def test_restored_battery_skips_the_under_load_read(
 ) -> None:
     from homeassistant.const import CONF_ADDRESS
     from homeassistant.core import State
-    from pytest_homeassistant_custom_component.common import (
-        MockConfigEntry,
-        mock_restore_cache_with_extra_data,
-    )
 
     from custom_components.triki.const import DOMAIN
 
     from .conftest import ADDRESS, NAME
+    from .ha_testing import (
+        MockConfigEntry,
+        mock_restore_cache_with_extra_data,
+    )
 
     mock_restore_cache_with_extra_data(
         hass,

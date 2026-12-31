@@ -10,8 +10,8 @@ scripts/setup          # .venv with requirements_test.txt and the Bluetooth comp
 pre-commit install     # optional: ruff, whitespace, yaml/json, codespell on every commit
 ```
 
-`requirements_test.txt` pins the toolchain; `pytest-homeassistant-custom-component`
-in turn pins the Home Assistant version the tests run against (Dependabot bumps
+`requirements_test.txt` pins the toolchain; `pytest-homeassistant`, published with
+every Home Assistant release since 2026.11, in turn pins the Home Assistant version the tests run against (Dependabot bumps
 both monthly). The Bluetooth component imports `usb`, whose pinned requirements
 are not installed by the test package; `scripts/setup` and CI take them from the
 installed Home Assistant's manifests.
@@ -42,7 +42,7 @@ custom_components/triki/
   entity.py        base entity, device info
   event.py, binary_sensor.py, switch.py, sensor.py
   diagnostics.py
-tests/             pytest-homeassistant-custom-component, mocked bleak client
+tests/             pytest-homeassistant, mocked bleak client
 tools/
   triki_probe.py   standalone probe: scan, info, LED, record, guided capture
   replay.py        run a capture through the parser and gesture detector
@@ -103,6 +103,13 @@ next to the events that were recorded live.
 `tests/conftest.py` provides `setup` (a loaded entry for a sleeping token) and
 `connect()` (one fresh advertisement, a mocked client, the notify callback).
 `tests/helpers.py::frame()` builds a 14-byte frame from physical units.
+
+CI also runs the suite on the oldest supported core and on the newest release.
+The oldest one has only the predecessor of `pytest-homeassistant`, so tests
+import Home Assistant's helpers from `tests/ha_testing.py`, which picks the
+package that is installed. The job for the newest release fails when the test
+package has not followed a monthly release within 14 days
+(`scripts/check_core_is_current.py`).
 
 ## Releasing
 

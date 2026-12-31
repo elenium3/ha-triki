@@ -4,12 +4,12 @@ import asyncio
 from unittest.mock import AsyncMock
 
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import async_capture_events
 
 from custom_components.triki.const import BUS_EVENT, IDLE_RATE
 from custom_components.triki.protocol import DEFAULT_RATE, NUS_RX_UUID, start_command
 
 from .conftest import MEASURED_BATTERY, connect, settle
+from .ha_testing import async_capture_events
 from .helpers import frame
 
 

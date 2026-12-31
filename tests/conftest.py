@@ -7,7 +7,6 @@ from habluetooth import BluetoothServiceInfoBleak
 from homeassistant.components.bluetooth import MONOTONIC_TIME
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.triki.const import DOMAIN
 from custom_components.triki.protocol import (
@@ -17,6 +16,8 @@ from custom_components.triki.protocol import (
     NUS_TX_UUID,
     stop_command,
 )
+
+from .ha_testing import MockConfigEntry
 
 ADDRESS = "AA:BB:CC:DD:EE:FF"
 NAME = "Triki 0000"

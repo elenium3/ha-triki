@@ -4,7 +4,6 @@ from unittest.mock import AsyncMock, patch
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.triki.const import (
     CONF_SLEEP_TIMEOUT,
@@ -16,6 +15,7 @@ from custom_components.triki.const import (
 )
 
 from .conftest import ADDRESS, ESTABLISH, NAME, connect, make_client, service_info, settle
+from .ha_testing import MockConfigEntry
 from .test_device_errors import answer_stop_with_battery
 
 
