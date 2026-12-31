@@ -46,6 +46,8 @@ async def test_bluetooth_discovery(hass: HomeAssistant, mock_bluetooth) -> None:
         "knob": True,
         "multi_press": False,
         "tilt": True,
+        "tilt_forward": False,
+        "hand_knob": False,
         "shake": False,
         "motion_gestures": False,
     }
@@ -131,7 +133,16 @@ async def test_options(hass: HomeAssistant, mock_bluetooth) -> None:
     assert result["type"] is FlowResultType.FORM
     # the gestures come first, the rest folds away
     keys = [str(k) for k in result["data_schema"].schema]
-    assert keys == ["knob", "multi_press", "tilt", "shake", "motion_gestures", "advanced"]
+    assert keys == [
+        "knob",
+        "hand_knob",
+        "multi_press",
+        "tilt",
+        "tilt_forward",
+        "shake",
+        "motion_gestures",
+        "advanced",
+    ]
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         {

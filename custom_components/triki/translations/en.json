@@ -38,12 +38,16 @@
           "knob": "Knob (rotate_cw / rotate_ccw)",
           "shake": "Shake",
           "tilt": "Tilt in the hand (tilt_right / tilt_left)",
+          "tilt_forward": "Tilt forward and back (tilt_forward / tilt_back)",
+          "hand_knob": "Knob in the hand (rotate_cw / rotate_ccw)",
           "motion_gestures": "Motion gestures (tap, throw, flip)",
           "multi_press": "Double and triple press"
         },
         "data_description": {
           "shake": "Off by default. A few quick back-and-forth flicks of the wrist. The card's Check shows whether it also fires when you just pick the cap up.",
           "tilt": "Off by default. Hold the cap level, dot above the Z towards you (the yellow stripe on the card's model), and lean it right (tilt_right) or left (tilt_left) by 25° to 80°: one event, then another every 0.4 s while you hold the lean (repeat: true). Level it before the next lean. It's separate from the knob, so picking up the cap doesn't move a knob dimmer.",
+          "tilt_forward": "Off by default. Hold the cap level, dot above the Z towards you (the yellow stripe on the card's model), and lean it away from you (tilt_forward) or towards you (tilt_back) by 25° to 80°: one event, then another every 0.4 s while you hold the lean (repeat: true). Level it before the next lean. A lean to a corner counts as a side lean, not this one.",
+          "hand_knob": "Off by default. Pinch the cap by its faces between two fingers, on edge, and spin it about its own axis with the thumb: rotate_cw / rotate_ccw with source: hand, one event per knob step. The direction is the one seen from the green board side: turn the cap over in your fingers and it swaps.",
           "knob": "Off by default. Turning the cap as it lies on the table sends rotate_cw / rotate_ccw, one event per knob step.",
           "motion_gestures": "Off by default. Tap, toss and flip, tuned on a single hardware session.",
           "multi_press": "Off: a press is reported as soon as you let go. On: each press waits out the window below to tell single, double and triple apart."
@@ -101,6 +105,8 @@
               "rotate_ccw": "Knob counter-clockwise",
               "tilt_left": "Tilt left",
               "tilt_right": "Tilt right",
+              "tilt_forward": "Tilt forward",
+              "tilt_back": "Tilt back",
               "shake": "Shake",
               "tap": "Tap",
               "throw": "Toss",
@@ -188,6 +194,8 @@
         "knob": "Knob: turn it flat on the table",
         "multi_press": "Double and triple press (a single press then waits half a second)",
         "tilt": "Tilt: hold it level, lean right or left",
+        "tilt_forward": "Tilt forward and back: hold it level, lean away from you or towards you",
+        "hand_knob": "Knob in the hand: pinch it on edge and spin it",
         "shake": "Shake",
         "motion_gestures": "Flip, tap and toss (experimental)"
       }
@@ -205,6 +213,8 @@
       "rotate_ccw": "Knob counter-clockwise",
       "tilt_left": "Tilt left",
       "tilt_right": "Tilt right",
+      "tilt_forward": "Tilt forward",
+      "tilt_back": "Tilt back",
       "shake": "Shake",
       "tap": "Tap",
       "throw": "Toss",

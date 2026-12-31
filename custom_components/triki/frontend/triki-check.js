@@ -28,6 +28,8 @@ const WINDOW_MAX_S = 0.8;
 const LOSS_SUGGEST_PCT = 30;
 const FALSE_ALARMS = 2;
 const TILT = ["tilt_left", "tilt_right"];
+const TILT_FB = ["tilt_forward", "tilt_back"];
+const LEANS = [...TILT, ...TILT_FB];
 
 // Picking the cap up and putting it back: every gesture that fires meanwhile is a
 // false one. A handling is motion that ends with the cap still again.
@@ -52,15 +54,34 @@ const SHAKE_TRIES_MAX = 6; // the step ends after this many tries even with miss
 
 // Lean in the hand: right, left, three times.
 export const LEAN_TARGETS = ["tilt_right", "tilt_left", "tilt_right", "tilt_left", "tilt_right", "tilt_left"];
+// Lean forward and back: away from the owner, towards the owner, three times.
+export const LEAN_FB_TARGETS = ["tilt_forward", "tilt_back", "tilt_forward", "tilt_back", "tilt_forward", "tilt_back"];
+const LEAN_STEPS = { lean: LEAN_TARGETS, lean_fb: LEAN_FB_TARGETS };
+
+// Knob in the hand: the cap pinched on edge and spun about its own axis. A try is
+// a burst of turning about that axis (sensor z) in the motion messages; a try that
+// brought no step is a miss. The numbers go to the report: the gesture is tuned
+// from them.
+export const HAND_WANT = 6; // three spins each way
+const HAND_TRY_DPS = 150;
+const HAND_TRY_SHARE = 0.6; // of the gyro energy about z
+const HAND_TRY_FRAMES = 2;
+const HAND_QUIET_DPS = 60;
+const HAND_QUIET_S = 0.6; // longer than the detector holds a step back (0.3 s)
+const HAND_TRIES_MAX = 10;
+const HAND_MAX_DT_S = 0.25;
+const HAND_STEPS_OFF = 0.35; // steps this far from the angle turned: a note
+const HAND = ["hand_cw", "hand_ccw"];
 
 // Sleep and wake: Home Assistant drops the link as after idling, the token dozes
 // (~3 min, presses not seen) and sleeps, then a press must wake it.
 const SLEEP_DOZE_MAX_S = 240; // longer means a press while dozing, or no sleep at all
 const SLEEP_PRESS_WAIT_S = 3; // the wake press follows the wake within this
-const GESTURES = ["shake", "tap", "throw", "flip", "rotate_cw", "rotate_ccw"];
+const GESTURES = ["shake", "tap", "throw", "flip", "rotate_cw", "rotate_ccw", ...HAND];
 const EXPECTED = {
   turn_cw: ["rotate_cw", "rotate_ccw"], turn_ccw: ["rotate_cw", "rotate_ccw"],
   flip: ["flip"], tap: ["tap"], shake: ["shake"], throw: ["throw", "tap", "flip"],
+  hand: [...HAND, "rotate_cw", "rotate_ccw"],
 };
 
 export function buildSteps(options = {}) {
@@ -72,6 +93,8 @@ export function buildSteps(options = {}) {
     { id: "turn_ccw", manual: true, timeout: 60, dir: 1 },
     { id: "handle", timeout: 90 },
     { id: "lean", timeout: 60, need: "tilt" },
+    { id: "lean_fb", timeout: 60, need: "tilt_forward" },
+    { id: "hand", timeout: 90, need: "hand_knob" },
     { id: "press", timeout: 60 },
     { id: "flip", timeout: 60 },
     { id: "tap", timeout: 30, need: "motion_gestures" },
@@ -236,9 +259,12 @@ export class CheckRun {
     } else if (s.id === "shake") {
       v.ghost = { type: "shake" };
       v.live = { count: st.shake || 0, want: SHAKE_WANT, tries: st.tries || 0 };
-    } else if (s.id === "lean") {
-      v.ghost = { type: "lean" };
-      v.live = { count: st.got || 0, want: LEAN_TARGETS.length, hint: st.hint || null };
+    } else if (s.id === "lean" || s.id === "lean_fb") {
+      v.ghost = { type: s.id };
+      v.live = { count: st.got || 0, want: LEAN_STEPS[s.id].length, hint: st.hint || null };
+    } else if (s.id === "hand") {
+      v.ghost = { type: "spin" };
+      v.live = { count: st.count || 0, want: HAND_WANT, tries: st.tries || 0 };
     } else if (s.id === "handle") {
       v.ghost = { type: "lift" };
       v.live = { count: st.count || 0, want: HANDLE_WANT };
@@ -284,6 +310,10 @@ export class CheckRun {
     if (o.shake && (extra.shake || 0) >= FALSE_ALARMS) out.push({ key: "shake", value: false, from: true, count: extra.shake });
     const tilts = (extra.tilt_left || 0) + (extra.tilt_right || 0);
     if (o.tilt && tilts >= FALSE_ALARMS) out.push({ key: "tilt", value: false, from: true, count: tilts });
+    const fb = (extra.tilt_forward || 0) + (extra.tilt_back || 0);
+    if (o.tilt_forward && fb >= FALSE_ALARMS) out.push({ key: "tilt_forward", value: false, from: true, count: fb });
+    const hand = (extra.hand_cw || 0) + (extra.hand_ccw || 0);
+    if (o.hand_knob && hand >= FALSE_ALARMS) out.push({ key: "hand_knob", value: false, from: true, count: hand });
     return out;
   }
 
@@ -293,7 +323,7 @@ export class CheckRun {
     if (meta.version) lines.push(`integration ${meta.version}`);
     if (this.status?.firmware) lines.push(`firmware ${this.status.firmware}`);
     const o = this.options;
-    lines.push(`options knob=${!!o.knob} step=${o.knob_step} invert=${!!o.invert_rotation} motion=${!!o.motion_gestures} multi_press=${!!o.multi_press} tilt=${!!o.tilt}`);
+    lines.push(`options knob=${!!o.knob} step=${o.knob_step} invert=${!!o.invert_rotation} motion=${!!o.motion_gestures} multi_press=${!!o.multi_press} tilt=${!!o.tilt} tilt_forward=${!!o.tilt_forward} hand_knob=${!!o.hand_knob}`);
     for (const s of this.steps) {
       const r = this.results[s.id];
       if (!r) continue;
@@ -379,6 +409,42 @@ export class CheckRun {
       this._handleMotion(st, m, gyro);
     } else if (s.id === "shake") {
       this._shakeMotion(st, gyro);
+    } else if (s.id === "hand") {
+      this._handMotion(st, m, gyro);
+    }
+  }
+
+  // A try starts with turning about the cap's own axis and ends when the hand is
+  // quiet again; its angle is what the steps are held against.
+  _handMotion(st, m, gyro) {
+    const t = this.now() / 1000;
+    const gz = (m.gyro || [0, 0, 0])[2];
+    const dt = Math.min(HAND_MAX_DT_S, Math.max(0, m.ts - (st.prevTs ?? m.ts)));
+    st.prevTs = m.ts;
+    const about = gyro > 0 ? (gz * gz) / (gyro * gyro) : 0;
+    if (Math.abs(gz) > HAND_TRY_DPS && about >= HAND_TRY_SHARE) {
+      st.fast = (st.fast || 0) + 1;
+      st.burstLast = t;
+      st.tryAngle = (st.tryAngle || 0) + gz * dt;
+      st.peak = Math.max(st.peak || 0, Math.abs(gz));
+      st.share = Math.min(st.share ?? 1, about);
+      if (st.fast === HAND_TRY_FRAMES) {
+        st.tries = (st.tries || 0) + 1;
+        st.stepsAtTry = st.steps || 0;
+      }
+    } else if (gyro > HAND_QUIET_DPS) {
+      if (st.fast) st.burstLast = t;
+    } else if (st.fast && t - st.burstLast >= HAND_QUIET_S) {
+      if (st.fast >= HAND_TRY_FRAMES) {
+        st.angle = (st.angle || 0) + Math.abs(st.tryAngle || 0);
+        if (st.tryAngle > 0) st.ways = (st.ways || 0) | 1;
+        else st.ways = (st.ways || 0) | 2;
+        if ((st.steps || 0) > st.stepsAtTry) st.count = (st.count || 0) + 1;
+      }
+      st.fast = 0;
+      st.tryAngle = 0;
+      const tries = st.tries || 0;
+      if (tries >= HAND_TRIES_MAX || (tries >= HAND_WANT && st.ways === 3)) this._finish(this._judge());
     }
   }
 
@@ -430,12 +496,12 @@ export class CheckRun {
 
   _onEvent(kind, data) {
     const s = this.step, st = this._st;
-    if (s.id === "lean" && TILT.includes(kind)) {
+    if (LEAN_STEPS[s.id]?.includes(kind)) {
       this._leanEvent(kind);
       return;
     }
-    if (TILT.includes(kind)) {
-      // a lean step outside the lean step: tilt in the hand fired by itself
+    if (LEANS.includes(kind)) {
+      // a lean outside its own step: tilt in the hand fired by itself
       st.extra ??= {};
       st.extra[kind] = (st.extra[kind] || 0) + 1;
       return;
@@ -454,6 +520,11 @@ export class CheckRun {
     if (s.id === "shake") {
       // judged when the burst is over: the try that brought it is counted first
       if (kind === "shake") st.shake = (st.shake || 0) + 1;
+      return;
+    }
+    if (s.id === "hand") {
+      // counted when the try is over; steps of the table knob here say nothing
+      if (HAND.includes(kind)) st.steps = (st.steps || 0) + (data.steps || 1);
       return;
     }
     if (s.id === "sleep") {
@@ -504,7 +575,7 @@ export class CheckRun {
   // Right, then left. A lean held on one side repeats its step: those are counted,
   // not held against it. A step for the side not asked for means the cap is held
   // the other way round, or the sides are wired backwards.
-  _leanTargets() { return LEAN_TARGETS; }
+  _leanTargets() { return LEAN_STEPS[this.step.id]; }
 
   _leanEvent(kind) {
     const st = this._st, targets = this._leanTargets(), got = st.got || 0;
@@ -560,6 +631,17 @@ export class CheckRun {
         if (timedOut && (st.count || 0) < HANDLE_WANT) return { status: "fail", reason: "handle_few", values };
         return { status: "pass", values };
       }
+      case "hand": {
+        const steps = st.steps || 0, tries = st.tries || 0, count = st.count || 0;
+        const angle = Math.round(st.angle || 0);
+        const expected = +(angle / this._knobStep()).toFixed(1);
+        const values = { count, tries, steps, angle, expected, peak: Math.round(st.peak || 0),
+          share: +(st.share ?? 0).toFixed(2) };
+        if (!steps) return { status: "fail", reason: tries ? "hand_none" : "hand_no_spin", values };
+        if (count < tries) return { status: "warn", reason: "hand_missed", values };
+        if (Math.abs(steps - expected) > Math.max(2, HAND_STEPS_OFF * expected)) return { status: "warn", reason: "steps", values };
+        return { status: "pass", values };
+      }
       case "sleep": return this._judgeSleep(st, timedOut);
       case "tap":
       case "throw": {
@@ -567,13 +649,14 @@ export class CheckRun {
         return n >= want ? { status: "pass", values: { count: n } }
           : { status: "fail", reason: "not_detected", values: { count: n } };
       }
-      case "lean": {
-        const got = st.got || 0;
+      case "lean":
+      case "lean_fb": {
+        const got = st.got || 0, targets = LEAN_STEPS[s.id];
         const values = { repeats: st.repeats || 0, wrong: st.wrong || 0 };
         values.count = got;
-        if (got < LEAN_TARGETS.length) {
-          const next = LEAN_TARGETS[got];
-          return { status: "fail", reason: st.wrong ? "lean_wrong" : next === "tilt_left" ? "lean_left" : "lean_right", values };
+        if (got < targets.length) {
+          // "tilt_left" -> "lean_left": which side gave no event
+          return { status: "fail", reason: st.wrong ? "lean_wrong" : targets[got].replace("tilt_", "lean_"), values };
         }
         return st.wrong ? { status: "warn", reason: "lean_wrong", values } : { status: "pass", values };
       }

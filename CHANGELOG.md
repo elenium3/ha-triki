@@ -11,6 +11,17 @@ All notable changes to this project are documented here. The format follows
 - Docs: a Polish README, and a reference page about the cap itself (what it
   is, the battery, connecting, using it without the app) in English, Polish
   and Russian at <https://elenium3.github.io/ha-triki/>.
+- *Knob in the hand*, off by default: pinch the cap on edge between two
+  fingers and spin it about its own axis with the thumb. It sends the knob's
+  `rotate_cw` / `rotate_ccw` with `source: hand`, and the knob position
+  follows. The card's check has a step for it and reports how many spins made
+  steps. The thresholds are first values, not yet tuned on recorded spins.
+  *Knob position* and the knob's device triggers are there with either knob.
+- *Tilt forward and back*, off by default: hold the cap level and lean it away
+  from you or towards you for `tilt_forward` / `tilt_back`, with the same
+  rules as the side tilt. It has a step in the card's check, device triggers
+  and two fields in the *An action for each gesture* blueprint. Not yet
+  checked on hardware.
 - An *Identify* button on the cap's device page blinks its LED three times,
   to tell several caps apart. It works while the cap is connected.
 - The live card says when it is older than the integration (a page left open
@@ -18,6 +29,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The live card works again after Home Assistant restarts with the page left
+  open. Before, the card looked normal but showed nothing (no movement, no
+  status change) until the page was reloaded: the browser reconnected before
+  the integration was loaded, the subscription was refused and nothing tried
+  again.
 - An error in the live card while it handles a message is now logged and
   stays in the card. Before, it reached Home Assistant's socket code, which
   then dropped the rest of that batch of messages, other integrations' ones

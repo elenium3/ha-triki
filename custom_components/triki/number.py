@@ -34,10 +34,10 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     device = entry.runtime_data
-    if device.options.knob:
+    if device.options.knob or device.options.hand_knob:
         async_add_entities([TrikiKnobPosition(device, DESCRIPTION)])
         return
-    # the knob is off: nothing moves the value, so the entity goes with it
+    # both knobs are off: nothing moves the value, so the entity goes with it
     registry = er.async_get(hass)
     unique_id = f"{device.address}_{DESCRIPTION.key}"
     if entity_id := registry.async_get_entity_id(Platform.NUMBER, DOMAIN, unique_id):

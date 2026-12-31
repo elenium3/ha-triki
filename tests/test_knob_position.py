@@ -43,6 +43,16 @@ async def test_a_turn_moves_it_and_the_event_carries_it(hass: HomeAssistant, moc
     assert hass.states.get(POSITION).state == "67"
 
 
+async def test_the_knob_in_the_hand_has_it_without_the_table_knob(
+    hass: HomeAssistant, mock_bluetooth
+):
+    entry = await _setup(hass, knob=False, hand_knob=True)
+    assert hass.states.get(POSITION).state == "50"
+    entry.runtime_data._emit("rotate_cw", {"steps": 3, "degrees": 90.0, "source": "hand"})
+    await hass.async_block_till_done()
+    assert hass.states.get(POSITION).state == "75"
+
+
 async def test_it_stops_at_the_ends(hass: HomeAssistant, mock_bluetooth):
     entry = await _setup(hass, knob=True)
     dev = entry.runtime_data

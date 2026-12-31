@@ -159,6 +159,24 @@ KNOB_REST_S = 0.3
 # angle: the rate in the gap is unknown. Good links show gaps of 115-155 ms,
 # rarely 340 ms; 26 Hz with heavy loss needs more than 150.
 KNOB_MAX_DT_S = 0.25
+# Knob in the hand (the "hand_knob" option): the token is pinched by its faces
+# between two fingers and spun about its own axis with the thumb, edge-on or at
+# any angle. The table knob reads the turning about gravity and waits while the
+# token is held edge-on (tilted more than 40 degrees); this one reads the turning
+# about the token's own axis in exactly those frames, so one motion never makes
+# steps twice.
+# Same events as the knob, marked ``source: hand``. Edge-on there is no "up", so
+# the direction is the one seen from the PCB side: turning the token over in
+# the fingers swaps it, and the sensor cannot tell.
+# First values, not yet tuned on a recording: a hand trembles at 30-110 deg/s
+# over all axes, a spin with the thumb is one clean turn about z.
+HAND_DEADBAND_DPS = 40.0
+HAND_TREMBLE_DPS = 110.0  # an impure window that turns less is no handling
+HAND_PURITY = 0.8  # share of the gyro energy about the token's own axis
+HAND_PURITY_WINDOW_S = 0.3
+HAND_ACCEL_TOL_G = 0.5  # held, not swung
+HAND_RESET_S = 1.0  # idle time after which a partial turn is dropped
+SOURCE_HAND = "hand"
 GRAVITY_ALPHA = 0.08  # low-pass for the gravity estimate
 # Frames per second actually received, over this much wall time. Some firmware
 # ignores the requested rate (find-my-triki's game mode always streams ~100 Hz);
@@ -219,10 +237,16 @@ TILT_STILL_DPS = 80.0
 # everyday captures 16 -> 10, wanted leans of the check unchanged (28 of 32).
 TILT_FLIP_Z = 0.1
 TILT_EVENTS = frozenset({"tilt_left", "tilt_right"})
+# Tilt forward and back (the "tilt_forward" option): the same hold, leaned so the
+# far edge goes down (tilt_forward) or the near edge does (tilt_back). The same
+# rules on the other axis, with one difference: a diagonal lean stays a side
+# lean, so the side must be below TILT_ON_DEG here.
+TILT_FB_EVENTS = frozenset({"tilt_forward", "tilt_back"})
+LEAN_EVENTS = TILT_EVENTS | TILT_FB_EVENTS
 
 KNOB_EVENTS = frozenset({"rotate_cw", "rotate_ccw"})
 MOTION_EVENTS = (
-    frozenset({"rotate_cw", "rotate_ccw", "shake", "tap", "throw", "flip"}) | TILT_EVENTS
+    frozenset({"rotate_cw", "rotate_ccw", "shake", "tap", "throw", "flip"}) | LEAN_EVENTS
 )
 EXPERIMENTAL_EVENTS = frozenset({"tap", "throw", "flip"})  # the "motion gestures" option
 
@@ -255,6 +279,19 @@ def _dot(a: tuple[float, float, float], b: tuple[float, float, float]) -> float:
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 
+@dataclass
+class _Lean:
+    """One lean axis: its two events, and its state (armed again only after a
+    return to level)."""
+
+    pos: str
+    neg: str
+    armed: bool = False
+    dir: int = 0
+    side: int = 0  # which face was up when it was last level
+    next: float = 0.0
+
+
 class GestureDetector:
     def __init__(
         self,
@@ -269,6 +306,8 @@ class GestureDetector:
         knob: bool = True,
         shake: bool = True,
         tilt: bool = False,
+        hand_knob: bool = False,
+        tilt_forward: bool = False,
     ) -> None:
         self.dt = 1.0 / rate_hz
         # survives reset(): a reconnect of the same token keeps its offset
@@ -283,6 +322,8 @@ class GestureDetector:
         self.knob = knob
         self.shake = shake
         self.tilt = tilt
+        self.hand_knob = hand_knob
+        self.tilt_forward = tilt_forward
         self.reset()
 
     # ------------------------------------------------------------------ state
@@ -329,11 +370,19 @@ class GestureDetector:
         self._turn_held = 0.0  # their angle, counted once the run is confirmed
         self._speed_deg = 0.0  # angle and time turned since the last step, for speed
         self._speed_t = 0.0
+        # knob in the hand: its own partial turn, purity window and held steps
+        self._hand_acc = 0.0
+        self._hand_idle_since = 0.0
+        self._hand_run = 0
+        self._hand_pending = 0.0
+        self._hand_speed_deg = 0.0
+        self._hand_speed_t = 0.0
+        self._hand_held: list[tuple[float, Event]] = []
+        self._hand_win: deque[tuple[float, float, float]] = deque()
+        self._axis_z: float | None = None  # how far the token's axis leans from level
         # tilt in the hand: armed again only after a return to level
-        self._tilt_armed = False
-        self._tilt_dir = 0
-        self._tilt_side = 0  # which face was up when it was last level
-        self._tilt_next = 0.0
+        self._lean_side = _Lean("tilt_right", "tilt_left")
+        self._lean_fb = _Lean("tilt_forward", "tilt_back")
         # tap
         self._prev_accel: tuple[float, float, float] | None = None
         self._rest_since: float | None = None
@@ -455,6 +504,9 @@ class GestureDetector:
         allowed: set[str] = set()
         if self.knob:
             allowed |= KNOB_EVENTS
+        # the same events from the hand have their own switch
+        events = [e for e in events if e.data.get("source") != SOURCE_HAND or self.hand_knob]
+        by_hand = {id(e) for e in events if e.data.get("source") == SOURCE_HAND}
         if self.shake:
             allowed.add("shake")
         if self.motion_gestures:
@@ -463,7 +515,10 @@ class GestureDetector:
             e
             for e in events
             if e.type not in MOTION_EVENTS
-            or (self.tilt if e.type in TILT_EVENTS else e.type in allowed)
+            or id(e) in by_hand
+            or (self.tilt and e.type in TILT_EVENTS)
+            or (self.tilt_forward and e.type in TILT_FB_EVENTS)
+            or (e.type not in LEAN_EVENTS and e.type in allowed)
         ]
 
     def flush(self) -> list[Event]:
@@ -472,8 +527,11 @@ class GestureDetector:
         A long press cut off by the disconnect ends here too: an automation that
         dims while the button is held must not run on for ever.
         """
-        out: list[Event] = self._reported([e for _t, e in self._knob_held])
+        out: list[Event] = self._reported(
+            [e for _t, e in sorted(self._knob_held + self._hand_held, key=lambda x: x[0])]
+        )
         self._knob_held.clear()
+        self._hand_held.clear()
         if self._long_fired:
             self._long_fired = False
             out.append(Event(EVENT_LONG_PRESS_END, {}))
@@ -482,7 +540,7 @@ class GestureDetector:
         return out
 
     def _tilt(self, s: Sample, a: float, disturbed: bool) -> None:
-        """Side lean in the hand.
+        """Lean in the hand: to a side, and forward or back.
 
         The knob is not muted meanwhile: a lean turns the token about a level
         axis, which has next to nothing about gravity, and a mute cost the table
@@ -493,47 +551,60 @@ class GestureDetector:
         the token (picking it up, knocking it) then left a stale 40° lean that
         made steps on the 2026-10-29 replay.
         """
+        leans = (self._lean_side, self._lean_fb)
         uz = s.az / a if a else 0.0
-        if self._tilt_armed and uz * self._tilt_side < -TILT_FLIP_Z:
-            self._tilt_armed = False  # over the edge since it was level: level again first
+        for st in leans:
+            if st.armed and uz * st.side < -TILT_FLIP_Z:
+                st.armed = False  # over the edge since it was level: level again first
         if disturbed:
-            self._tilt_armed = False  # level again first: the swing may end tilted
-            self._tilt_dir = 0
+            for st in leans:
+                st.armed = False  # level again first: the swing may end tilted
+                st.dir = 0
             return
         calm = abs(a - 1.0) <= TILT_ACCEL_TOL_G and s.gyro_mag <= TILT_STILL_DPS
         if not calm:
             # moving: no verdict, but a pending step waits for a full calm window
-            self._tilt_next = max(self._tilt_next, self.t + TILT_CONFIRM_S)
+            for st in leans:
+                st.next = max(st.next, self.t + TILT_CONFIRM_S)
             return
         ux, uy, uz = s.ax / a, s.ay / a, s.az / a
         side = 1.0 if uz < 0 else -1.0  # PCB up mirrors left and right
         roll = math.degrees(math.atan2(side * ux, math.sqrt(uy * uy + uz * uz)))
         pitch = math.degrees(math.atan2(uy, math.sqrt(ux * ux + uz * uz)))
-        if abs(roll) < TILT_OFF_DEG and abs(pitch) < TILT_PITCH_MAX_DEG:
-            self._tilt_armed = True
-            self._tilt_dir = 0
-            self._tilt_side = 1 if uz > 0 else -1
+        face = 1 if uz > 0 else -1
+        if self.tilt:
+            self._lean(self._lean_side, roll, pitch, TILT_PITCH_MAX_DEG, face)
+        if self.tilt_forward:
+            # the stripe is towards the owner on either face, so no mirror here;
+            # the far edge down reads as a negative pitch
+            self._lean(self._lean_fb, -pitch, roll, TILT_ON_DEG, face)
+
+    def _lean(self, st: _Lean, main: float, cross: float, cross_max: float, face: int) -> None:
+        """One lean axis: ``main`` is its angle, ``cross`` the lean on the other axis."""
+        if abs(main) < TILT_OFF_DEG and abs(cross) < TILT_PITCH_MAX_DEG:
+            st.armed = True
+            st.dir = 0
+            st.side = face
             return
-        d = 1 if roll > 0 else -1
-        if abs(roll) > TILT_MAX_DEG and self._tilt_dir == d:
+        d = 1 if main > 0 else -1
+        if abs(main) > TILT_MAX_DEG and st.dir == d:
             return  # leaned on past the range: still the same lean
-        if not (TILT_ON_DEG <= abs(roll) <= TILT_MAX_DEG and abs(pitch) <= TILT_PITCH_MAX_DEG):
-            self._tilt_dir = 0
+        if not (TILT_ON_DEG <= abs(main) <= TILT_MAX_DEG and abs(cross) <= cross_max):
+            st.dir = 0
             return
-        if self._tilt_dir != d:
-            if not self._tilt_armed:
+        if st.dir != d:
+            if not st.armed:
                 return  # still the last lean, or picked up leaned
-            self._tilt_dir = d
-            self._tilt_next = self.t + TILT_CONFIRM_S
+            st.dir = d
+            st.next = self.t + TILT_CONFIRM_S
         if self.button or self.t - self._release_t < KNOB_BUTTON_GUARD_S:
-            self._tilt_next = max(self._tilt_next, self.t + TILT_CONFIRM_S)
-        elif self.t >= self._tilt_next:
-            repeat = not self._tilt_armed
-            self._tilt_armed = False
-            self._tilt_next = self.t + TILT_REPEAT_S
+            st.next = max(st.next, self.t + TILT_CONFIRM_S)
+        elif self.t >= st.next:
+            repeat = not st.armed
+            st.armed = False
+            st.next = self.t + TILT_REPEAT_S
             # held like the knob's steps: a shake that starts as a lean drops it
-            kind = "tilt_right" if d > 0 else "tilt_left"
-            self._knob_held.append((self.t, Event(kind, {"repeat": repeat})))
+            self._knob_held.append((self.t, Event(st.pos if d > 0 else st.neg, {"repeat": repeat})))
 
     def _knob_lift(self, s: Sample, a: float) -> None:
         """Edge-on marks the token lifted; lying still again puts it back down."""
@@ -542,7 +613,7 @@ class GestureDetector:
         if self._edge_run >= KNOB_LIFT_FRAMES and not self._knob_lifted:
             self._knob_lifted = True
             self._turn_acc = 0.0
-            self._knob_held = [(t, e) for t, e in self._knob_held if e.type in TILT_EVENTS]
+            self._knob_held = [(t, e) for t, e in self._knob_held if e.type in LEAN_EVENTS]
         bx, by, bz = self.gyro_bias or (0.0, 0.0, 0.0)
         rate = math.sqrt((s.gx - bx) ** 2 + (s.gy - by) ** 2 + (s.gz - bz) ** 2)
         if rate < KNOB_REST_DPS and abs(a - 1.0) < KNOB_REST_G and not edge:
@@ -552,6 +623,88 @@ class GestureDetector:
                 self._knob_lifted = False
         else:
             self._knob_rest_since = None
+
+    def _hand_knob(self, s: Sample, a: float, dt: float, disturbed: bool) -> None:
+        """Steps of a spin about the token's own axis while it is in the hand."""
+        bx, by, bz = self.gyro_bias or (0.0, 0.0, 0.0)
+        wx, wy, wz = s.gx - bx, s.gy - by, s.gz - bz
+        win = self._hand_win  # every frame, so the window has no gaps
+        win.append((self.t, wx * wx + wy * wy + wz * wz, wz * wz))
+        while win and self.t - win[0][0] > HAND_PURITY_WINDOW_S:
+            win.popleft()
+        total = sum(x[1] for x in win)
+        # hardly turning at all: noise says nothing about handling, as for the knob
+        quiet = total < len(win) * KNOB_DEADBAND_DPS * KNOB_DEADBAND_DPS
+        pure = quiet or sum(x[2] for x in win) / total >= HAND_PURITY
+        # the hand's own tremble after a spin is not pure either, and is no handling
+        handled = not pure and total > len(win) * HAND_TREMBLE_DPS * HAND_TREMBLE_DPS
+        # The lean of the token's own axis: a spin about it leaves z alone. The gravity
+        # vector does not do here: in a fast spin its x and y go round quicker than
+        # its low-pass follows and cancel out, and what is left points along z as if
+        # the token lay flat (held 20 degrees off its edge, a spin lost half its steps).
+        # Not divided by |a|: the pull of a fast spin on the off-centre sensor lies in
+        # x-y and would make a token flat on the table read as leaned.
+        if abs(a - 1.0) <= HAND_ACCEL_TOL_G:
+            z = self._axis_z
+            self._axis_z = s.az if z is None else z + GRAVITY_ALPHA * (s.az - z)
+        # Edge-on only. "Lifted" is not enough: a fast spin on the table tips the
+        # token for a moment and marks it lifted while it lies flat (the spin of
+        # the 2026-10-29 session made 166 steps here, with the direction of the
+        # PCB side instead of the one seen from above).
+        # Lifted too: edge-on was seen in calm frames, not only in an estimate that
+        # a violent motion pushed over.
+        in_hand = (
+            self._knob_lifted and self._axis_z is not None and abs(self._axis_z) < KNOB_LEVEL_COS
+        )
+        if disturbed:
+            # a shake, a jolt or free fall: whatever turned was not a spin
+            self._hand_acc = 0.0
+            self._hand_run = 0
+            self._hand_pending = 0.0
+            self._hand_held.clear()
+            return
+        if self.button or self.t - self._release_t < KNOB_BUTTON_GUARD_S or not in_hand:
+            # a press twists the token; flat on the table it is the table knob's turn
+            self._hand_acc = 0.0
+            self._hand_run = 0
+            self._hand_pending = 0.0
+            return
+        if abs(a - 1.0) > HAND_ACCEL_TOL_G:
+            return  # being swung: this frame says nothing about spinning
+        rate = -wz if self.invert_rotation else wz
+        if not pure or abs(rate) < HAND_DEADBAND_DPS:
+            self._hand_run = 0
+            self._hand_pending = 0.0
+            if handled:
+                self._hand_held.clear()  # handled, not spun: steps still held go
+            if self.t - self._hand_idle_since > HAND_RESET_S:
+                self._hand_acc = 0.0
+                self._hand_speed_deg = self._hand_speed_t = 0.0
+            return
+        if rate * self._hand_acc < 0:  # direction reversed: drop the remainder
+            self._hand_acc = 0.0
+            self._hand_speed_deg = self._hand_speed_t = 0.0
+        self._hand_run += 1
+        self._hand_speed_deg += abs(rate) * dt
+        self._hand_speed_t += dt
+        self._hand_pending += rate * dt
+        if self._hand_run >= KNOB_CONFIRM_FRAMES:
+            self._hand_acc += self._hand_pending
+            self._hand_pending = 0.0
+        self._hand_idle_since = self.t
+        steps = int(abs(self._hand_acc) // self.knob_step)
+        if not steps:
+            return
+        # a positive rate about +z is counter-clockwise seen from the PCB side, as
+        # for the table knob with the PCB up
+        kind = "rotate_ccw" if self._hand_acc > 0 else "rotate_cw"
+        deg = math.copysign(steps * self.knob_step, self._hand_acc)
+        self._hand_acc -= deg
+        data: dict[str, Any] = {"steps": steps, "degrees": abs(deg), "source": SOURCE_HAND}
+        if self._hand_speed_t > 0:
+            data["speed"] = round(self._hand_speed_deg / self._hand_speed_t)
+        self._hand_speed_deg = self._hand_speed_t = 0.0
+        self._hand_held.append((self.t, Event(kind, data)))
 
     def _turn_purity(self, s: Sample) -> float:
         """Share of the gyro energy about gravity over KNOB_PURITY_WINDOW_S.
@@ -778,7 +931,7 @@ class GestureDetector:
             self._turn_acc = 0.0
 
         disturbed = self._shake_latched or abs(a - 1.0) > KNOB_SHOCK_G or a < THROW_G
-        if self.tilt:
+        if self.tilt or self.tilt_forward:
             self._tilt(s, a, disturbed)
 
         # knob: rotation rate about the vertical (gravity) axis. Shaking swings the
@@ -802,7 +955,7 @@ class GestureDetector:
             pass  # held edge-on: handled, not turned
         elif purity < KNOB_PURITY:
             # handled, not turned: steps still held go, the partial turn waits
-            self._knob_held = [(t, e) for t, e in self._knob_held if e.type in TILT_EVENTS]
+            self._knob_held = [(t, e) for t, e in self._knob_held if e.type in LEAN_EVENTS]
         elif self.gravity is not None:
             bx, by, bz = self.gyro_bias or (0.0, 0.0, 0.0)
             rate = _dot((s.gx - bx, s.gy - by, s.gz - bz), self.gravity)
@@ -841,6 +994,10 @@ class GestureDetector:
                 self._knob_held.append((self.t, Event(kind, data)))
         while self._knob_held and self.t - self._knob_held[0][0] >= KNOB_HOLD_S:
             out.append(self._knob_held.pop(0)[1])
+        if self.hand_knob:
+            self._hand_knob(s, a, dt, disturbed)
+            while self._hand_held and self.t - self._hand_held[0][0] >= KNOB_HOLD_S:
+                out.append(self._hand_held.pop(0)[1])
 
         self._update_face(s, static)
 

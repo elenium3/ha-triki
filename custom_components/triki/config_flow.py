@@ -29,6 +29,7 @@ from homeassistant.helpers import selector
 
 from .const import (
     CONF_CAPTURE,
+    CONF_HAND_KNOB,
     CONF_IDLE_TIMEOUT,
     CONF_INVERT_ROTATION,
     CONF_KNOB,
@@ -40,7 +41,9 @@ from .const import (
     CONF_SHAKE,
     CONF_SLEEP_TIMEOUT,
     CONF_TILT,
+    CONF_TILT_FORWARD,
     CONF_WAKE_AS_PRESS,
+    DEFAULT_HAND_KNOB,
     DEFAULT_IDLE_TIMEOUT,
     DEFAULT_INVERT_ROTATION,
     DEFAULT_KNOB,
@@ -51,6 +54,7 @@ from .const import (
     DEFAULT_SHAKE,
     DEFAULT_SLEEP_TIMEOUT,
     DEFAULT_TILT,
+    DEFAULT_TILT_FORWARD,
     DEFAULT_WAKE_AS_PRESS,
     DOMAIN,
 )
@@ -60,7 +64,15 @@ ADVANCED = "advanced"  # the folded section of the options form
 
 # the gestures offered when a cap is added: each turns one option on (press and
 # long press need none); the rest of the options stay at their defaults
-SETUP_GESTURES = (CONF_KNOB, CONF_MULTI_PRESS, CONF_TILT, CONF_SHAKE, CONF_MOTION_GESTURES)
+SETUP_GESTURES = (
+    CONF_KNOB,
+    CONF_HAND_KNOB,
+    CONF_MULTI_PRESS,
+    CONF_TILT,
+    CONF_TILT_FORWARD,
+    CONF_SHAKE,
+    CONF_MOTION_GESTURES,
+)
 
 
 def _is_triki(info: BluetoothServiceInfoBleak) -> bool:
@@ -265,10 +277,16 @@ class TrikiOptionsFlow(OptionsFlowWithReload):
                     CONF_KNOB, default=o.get(CONF_KNOB, DEFAULT_KNOB)
                 ): selector.BooleanSelector(),
                 vol.Required(
+                    CONF_HAND_KNOB, default=o.get(CONF_HAND_KNOB, DEFAULT_HAND_KNOB)
+                ): selector.BooleanSelector(),
+                vol.Required(
                     CONF_MULTI_PRESS, default=o.get(CONF_MULTI_PRESS, DEFAULT_MULTI_PRESS)
                 ): selector.BooleanSelector(),
                 vol.Required(
                     CONF_TILT, default=o.get(CONF_TILT, DEFAULT_TILT)
+                ): selector.BooleanSelector(),
+                vol.Required(
+                    CONF_TILT_FORWARD, default=o.get(CONF_TILT_FORWARD, DEFAULT_TILT_FORWARD)
                 ): selector.BooleanSelector(),
                 vol.Required(
                     CONF_SHAKE, default=o.get(CONF_SHAKE, DEFAULT_SHAKE)

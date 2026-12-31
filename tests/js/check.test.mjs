@@ -415,6 +415,66 @@ test("lean does not follow invert_rotation: right is tilt_right", () => {
   assert.equal(run.results.lean.status, "pass");
 });
 
+test("the forward-back lean step is there only with its option", () => {
+  assert.ok(!new CheckRun({ options: { ...OPTS, tilt: true } }).steps.some((s) => s.id === "lean_fb"));
+  const steps = new CheckRun({ options: { ...OPTS, tilt: true, tilt_forward: true } }).steps.map((s) => s.id);
+  assert.equal(steps.indexOf("lean_fb"), steps.indexOf("lean") + 1);
+});
+
+test("lean_fb: forward then back three times passes; repeats while held are fine", () => {
+  const { run } = rig({ ...OPTS, tilt_forward: true });
+  goTo(run, "lean_fb");
+  run.start();
+  assert.equal(run.view().ghost.type, "lean_fb");
+  run.feedEvent("tilt_forward", { repeat: false });
+  run.feedEvent("tilt_forward", { repeat: true });
+  assert.equal(run.view().live.count, 1);
+  assert.equal(run.view().live.want, 6);
+  for (let i = 0; i < 3; i++) {
+    if (i) run.feedEvent("tilt_forward", { repeat: false });
+    run.feedEvent("tilt_back", { repeat: false });
+  }
+  assert.equal(run.results.lean_fb.status, "pass");
+  assert.equal(run.results.lean_fb.values.repeats, 1);
+});
+
+test("lean_fb: back first warns; a side lean during it is a false alarm; a timeout names the missing side", () => {
+  const { run } = rig({ ...OPTS, tilt: true, tilt_forward: true });
+  goTo(run, "lean_fb");
+  run.start();
+  run.feedEvent("tilt_back", { repeat: false }); // held the wrong way round
+  assert.equal(run.view().live.hint, "lean_wrong");
+  run.feedEvent("tilt_right", { repeat: false }); // a side lean, not asked for here
+  for (let i = 0; i < 3; i++) {
+    run.feedEvent("tilt_forward", { repeat: false });
+    run.feedEvent("tilt_back", { repeat: false });
+  }
+  const r = run.results.lean_fb;
+  assert.equal(r.status, "warn");
+  assert.match(r.values.extra, /tilt_right×1/);
+
+  const again = rig({ ...OPTS, tilt_forward: true });
+  goTo(again.run, "lean_fb");
+  again.run.start();
+  again.run.feedEvent("tilt_forward", { repeat: false });
+  again.clock.advance(61_000);
+  assert.equal(again.run.results.lean_fb.reason, "lean_back");
+});
+
+test("a forward lean during the side lean step is a false alarm; twice suggests turning it off", () => {
+  const { run } = rig({ ...OPTS, tilt: true, tilt_forward: true });
+  goTo(run, "lean");
+  run.start();
+  run.feedEvent("tilt_forward", { repeat: false });
+  run.feedEvent("tilt_back", { repeat: false });
+  leanAll(run);
+  assert.equal(run.results.lean.status, "warn"); // done, with false alarms
+  assert.match(run.results.lean.values.extra, /tilt_forward×1/);
+  assert.ok(keys(run).includes("tilt_forward=false"));
+  assert.ok(!keys(run).includes("tilt=false"));
+  assert.match(run.report(), /tilt_forward=true/);
+});
+
 test("a lean is never counted as a knob step", () => {
   const { run, clock } = rig({ ...OPTS, tilt: true });
   goTo(run, "turn_cw");
@@ -762,4 +822,87 @@ test("a press before it slept does not end the sleep step", () => {
   run.feedEvent("press");
   assert.equal(run.phase, "running");
   void clock;
+});
+
+// ---- knob in the hand
+const HAND_OPTS = { ...OPTS, hand_knob: true };
+const EDGE = [1, 0, 0];
+
+// one spin about the cap's own axis, then a quiet hand; the detector's steps
+// come 0.3 s after the turning (it holds them back that long)
+function handSpin(run, clock, { dps = 400, secs = 0.3, steps = 4 } = {}) {
+  stream(run, clock, secs, 52, () => ({ gyro: [0, 0, dps], accel: EDGE }));
+  stream(run, clock, 0.3, 52, () => ({ accel: EDGE }));
+  if (steps) run.feedEvent(dps > 0 ? "hand_ccw" : "hand_cw", { steps, degrees: steps * 30, source: "hand" });
+  stream(run, clock, 0.8, 52, () => ({ accel: EDGE }));
+}
+
+test("the hand knob step is offered only when the option is on", () => {
+  const ids = (o) => new CheckRun({ options: o }).steps.map((s) => s.id);
+  assert.ok(!ids(OPTS).includes("hand"));
+  const on = ids(HAND_OPTS);
+  assert.ok(on.includes("hand"));
+  assert.ok(on.indexOf("hand") < on.indexOf("press"));
+});
+
+test("three spins each way that bring their steps pass the hand knob step", () => {
+  const { run, clock } = rig(HAND_OPTS);
+  goTo(run, "hand");
+  run.start();
+  for (let i = 0; i < 3; i++) handSpin(run, clock);
+  assert.equal(run.phase, "running"); // one way only so far
+  assert.deepEqual(run.view().live, { count: 3, want: 6, tries: 3 });
+  for (let i = 0; i < 3; i++) handSpin(run, clock, { dps: -400 });
+  assert.equal(run.phase, "done");
+  const r = run.results.hand;
+  assert.equal(r.status, "pass");
+  assert.equal(r.values.count, 6);
+  assert.equal(r.values.tries, 6);
+  assert.equal(r.values.steps, 24);
+  assert.ok(Math.abs(r.values.angle - 720) < 40, r.values.angle);
+  assert.equal(r.values.peak, 400);
+  assert.equal(r.values.share, 1);
+});
+
+test("spins that bring no steps fail it, and the numbers are in the report", () => {
+  const { run, clock } = rig(HAND_OPTS);
+  goTo(run, "hand");
+  run.start();
+  for (let i = 0; i < 10; i++) handSpin(run, clock, { steps: 0, dps: i % 2 ? -400 : 400 });
+  assert.equal(run.results.hand.status, "fail");
+  assert.equal(run.results.hand.reason, "hand_none");
+  assert.equal(run.results.hand.values.tries, 6); // both ways tried: no need for ten
+  assert.match(run.report(), /hand: fail \(hand_none\) count=0 tries=6 steps=0 angle=\d+ expected=[\d.]+ peak=400 share=1/);
+});
+
+test("a spin without steps among good ones is a miss", () => {
+  const { run, clock } = rig(HAND_OPTS);
+  goTo(run, "hand");
+  run.start();
+  for (let i = 0; i < 6; i++) handSpin(run, clock, { steps: i === 1 ? 0 : 4, dps: i % 2 ? -400 : 400 });
+  assert.equal(run.results.hand.status, "warn");
+  assert.equal(run.results.hand.reason, "hand_missed");
+  assert.equal(run.results.hand.values.count, 5);
+});
+
+test("turning about another axis is not a try", () => {
+  const { run, clock } = rig(HAND_OPTS);
+  goTo(run, "hand");
+  run.start();
+  stream(run, clock, 0.5, 52, () => ({ gyro: [400, 0, 100], accel: EDGE }));
+  stream(run, clock, 1, 52, () => ({ accel: EDGE }));
+  assert.equal(run.view().live.tries, 0);
+  clock.advance(90_000);
+  assert.equal(run.results.hand.reason, "hand_no_spin");
+});
+
+test("hand steps outside their step are false alarms and suggest turning it off", () => {
+  const { run, clock } = rig(HAND_OPTS);
+  goTo(run, "handle");
+  run.start();
+  run.feedEvent("hand_cw", { steps: 1, source: "hand" });
+  run.feedEvent("hand_ccw", { steps: 1, source: "hand" });
+  clock.advance(90_000);
+  assert.match(run.results.handle.values.extra || "", /hand_cw×1/);
+  assert.deepEqual(run.suggestions().find((g) => g.key === "hand_knob"), { key: "hand_knob", value: false, from: true, count: 2 });
 });
