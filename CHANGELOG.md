@@ -22,6 +22,8 @@ All notable changes to this project are documented here. The format follows
   stays in the card. Before, it reached Home Assistant's socket code, which
   then dropped the rest of that batch of messages, other integrations' ones
   included.
+- Docs: installing from the Marketplace, which replaced HACS in Home Assistant
+  2026.11. The old text began with installing HACS, which 2026.11 blocks.
 - Docs: the button is on P0.25 and the LED on P0.28, not "P0.28 and P0.30";
   the fields of the stream start command (accelerometer range, gyroscope
   range, rate) are described; which firmware the integration was tested on;

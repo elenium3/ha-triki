@@ -172,7 +172,8 @@ connects in under a second; the built-in Bluetooth of a Raspberry Pi across the 
 </ul>
 <h3>Installing</h3>
 <ol>
-<li>Find <b>Żabka Triki</b> in <a href="{HACS}">HACS</a>, download it and restart Home Assistant.</li>
+<li>Find <b>Żabka Triki</b> in the <a href="{HACS}">Marketplace</a> (HACS on Home Assistant 2026.10 and
+older), download it and restart Home Assistant.</li>
 <li>Press the cap. It appears under <i>Discovered</i> in Settings → Devices &amp; services; confirm it
 and tick the gestures you want.</li>
 <li>Add the <b>Triki live 3D</b> card to a dashboard and press <b>Check</b>: it goes through the
@@ -308,8 +309,8 @@ w niecałą sekundę; wbudowany Bluetooth Raspberry Pi na drugim końcu pokoju c
 </ul>
 <h3>Instalacja</h3>
 <ol>
-<li>Znajdź <b>Żabka Triki</b> w <a href="{HACS}">HACS</a>, pobierz i uruchom ponownie Home
-Assistanta.</li>
+<li>Znajdź <b>Żabka Triki</b> w <a href="{HACS}">Marketplace</a> (w Home Assistant 2026.10 i starszych: HACS),
+pobierz i uruchom ponownie Home Assistanta.</li>
 <li>Naciśnij kapsel. Pojawi się w sekcji <i>Wykryte</i> w menu Ustawienia → Urządzenia oraz usługi.
 Potwierdź go i zaznacz gesty, których chcesz używać.</li>
 <li>Dodaj kartę <b>Triki live 3D</b> do dashboardu i kliknij <b>Test</b>, który sprawdza po
@@ -447,8 +448,8 @@ Energy (Bluetooth 4.0 или новее).</p>""",
 </ul>
 <h3>Установка</h3>
 <ol>
-<li>Найдите <b>Żabka Triki</b> в <a href="{HACS}">HACS</a>, скачайте и перезапустите Home
-Assistant.</li>
+<li>Найдите <b>Żabka Triki</b> в <a href="{HACS}">Marketplace</a> (до версии Home Assistant 2026.11 это HACS),
+скачайте и перезапустите Home Assistant.</li>
 <li>Нажмите на крышку. Она появится в разделе <i>Обнаружено</i> в Настройки → Устройства и службы;
 подтвердите её и отметьте нужные жесты.</li>
 <li>Добавьте на панель карточку <b>Triki live 3D</b> и нажмите <b>Проверка</b>: она пройдёт по
